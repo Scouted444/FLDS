@@ -1,0 +1,8 @@
+build/
+*.elf
+*.nds
+*.map
+sim
+render
+*.ppm
+*.wav
