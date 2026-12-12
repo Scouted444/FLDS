@@ -43,6 +43,8 @@ jobs:
             | L / R | Switch view |
             | X / Y | Next / previous pattern |
 
+            🧪 Open the **SYNTH** tab to play with **Elixir**, the built-in wavetable synth.
+
             Projects save to `/data/flds/` on the SD card.
 
             Commit: ${{ github.sha }}

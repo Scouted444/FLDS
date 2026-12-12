@@ -164,6 +164,62 @@ with open(OUT, "w") as f:
     f.write("const Inst INSTS[NINST] = {\n")
     for i, (nm, s, sr, bk, tonal) in enumerate(insts):
         n = len(s) + (len(s) % 2)
-        f.write(f'  {{ "{nm}", smp{i}, {n}, {sr}, {bk}, {tonal} }},\n')
+        f.write(f'  {{ "{nm}", smp{i}, {n}, {sr}, {bk}, {tonal}, 0 }},\n')
     f.write("};\n")
-print("wrote", OUT)
+
+# ---------------------------------------------------------------- Elixir wavetables
+# 16 frames x 256 samples each, band-limited to 28 harmonics.
+import numpy as np
+N, FR, HMAX = 256, 16, 28
+def from_harm(amps, phases=None):
+    t = np.arange(N) / N
+    w = np.zeros(N)
+    for n, a in enumerate(amps, 1):
+        if n > HMAX or a == 0: continue
+        ph = 0 if phases is None else phases[n - 1]
+        w += a * np.sin(2 * np.pi * n * t + ph)
+    return w
+def bandlimit(w):
+    F = np.fft.rfft(w); F[HMAX + 1:] = 0; F[0] = 0
+    return np.fft.irfft(F, N)
+def spec(kind):
+    n = np.arange(1, HMAX + 1)
+    if kind == "sine": return np.where(n == 1, 1.0, 0.0)
+    if kind == "tri": return np.where(n % 2 == 1, (-1.0) ** ((n - 1) // 2) / n ** 2, 0)
+    if kind == "saw": return 1.0 / n
+    if kind == "square": return np.where(n % 2 == 1, 1.0 / n, 0)
+tables = []
+# 0 Basic Shapes: sine -> triangle -> saw -> square (spectral morph)
+anchors = [spec("sine"), spec("tri"), spec("saw"), spec("square")]
+fr = []
+for f in range(FR):
+    x = f / (FR - 1) * 3; i = min(int(x), 2); a = x - i
+    fr.append(from_harm((1 - a) * anchors[i] + a * anchors[i + 1]))
+tables.append(("Basic Shapes", fr))
+# 1 Harmonix: brightening additive stack
+tables.append(("Harmonix", [from_harm([1 / np.sqrt(n) if n <= 1 + f * 2 else 0 for n in range(1, HMAX + 1)]) for f in range(FR)]))
+# 2 PWM: pulse width 50% -> 5%
+def pulse(d): return from_harm([2 / (n * np.pi) * np.sin(n * np.pi * d) for n in range(1, HMAX + 1)], [np.pi / 2] * HMAX)
+tables.append(("PWM", [pulse(0.5 - 0.45 * f / (FR - 1)) for f in range(FR)]))
+# 3 Vowel: a formant peak sweeping up the harmonics
+def vowel(c): return from_harm([np.exp(-((n - c) / 1.6) ** 2) + 0.35 / n for n in range(1, HMAX + 1)])
+tables.append(("Vowel", [vowel(1.5 + 11 * f / (FR - 1)) for f in range(FR)]))
+# 4 Fold: wave-folded sine
+t = np.arange(N) / N
+tables.append(("Fold", [bandlimit(np.sin(np.sin(2 * np.pi * t) * (1 + 4 * f / (FR - 1)) * np.pi / 2)) for f in range(FR)]))
+# 5 Sync: hard-synced saw, ratio 1 -> 4
+def sync(r): return bandlimit(2 * ((t * r) % 1.0) - 1)
+tables.append(("Sync", [sync(1 + 3 * f / (FR - 1)) for f in range(FR)]))
+
+with open(OUT, "a") as f:
+    f.write("\n// Elixir wavetables (generated)\n")
+    f.write(f"const s16 WAVETABLES[NWT][{FR}][{N}] = {{\n")
+    for name, frames in tables:
+        f.write("  {\n")
+        for w in frames:
+            w = w / (np.max(np.abs(w)) or 1) * 0.95
+            f.write("    {" + ",".join(str(int(round(v * 32767))) for v in w) + "},\n")
+        f.write("  },\n")
+    f.write("};\n")
+    f.write("const char* const WT_NAMES[NWT] = {" + ",".join('"%s"' % n for n, _ in tables) + "};\n")
+print("wrote", OUT, "with", len(tables), "wavetables")

@@ -7,7 +7,8 @@
 
 static u16 top[SW * SH], bot[SW * SH];
 static int nextId;
-int plat_note_on(int inst, int key, int vol, int pan) { (void)inst; (void)key; (void)vol; (void)pan; return (nextId++) & 15; }
+int plat_note_on(const Inst* I, int key, int vol, int pan) { (void)I; (void)key; (void)vol; (void)pan; return (nextId++) & 15; }
+void plat_flush(const void* p, int n) { (void)p; (void)n; }
 void plat_note_off(int id) { (void)id; }
 void plat_lock(void) {}
 void plat_unlock(void) {}
@@ -51,10 +52,10 @@ int main(void) {
     tap(40, 28 + 6 * 19 + 8); frames(3); tap(40, 28 + 6 * 19 + 8);  // double-tap Pluck
     key(K_X);
     shot("shot_3_piano_pluck.ppm");
-    tap(34 + 44 * 2 + 10, 5);          // MIXER
+    tap(34 + 35 * 2 + 10, 5);          // MIXER
     for (int i = 0; i < 3; i++) { seq_tick(); frames(1); }
     shot("shot_4_mixer.ppm");
-    tap(34 + 44 * 3 + 10, 5);          // SONG
+    tap(34 + 35 * 3 + 10, 5);          // SONG
     shot("shot_5_song.ppm");
     seq_stop();
     tr.pat = 6; // Lead pattern
@@ -83,9 +84,25 @@ int main(void) {
     ui_update(0, 0, 0, 0, 0, 0);
     printf("delete: count=%d\n", L->count);
     // save/load roundtrip
-    song.bpm = 99; tap(34 + 44 * 3 + 10, 5);
+    song.bpm = 99; tap(34 + 35 * 3 + 10, 5);
     tap(100, 160); tap(100, 160); song.bpm = 50; tap(140, 160); tap(140, 160);
     printf("save/load bpm=%d\n", song.bpm);
     printf("song size %d bytes\n", (int)sizeof(Song));
+    // Elixir screens
+    song_demo(); tr.pat = 6;
+    tap(34 + 20, 5);                          // rack
+    tap(50, 28 + 7 * 19 + 8);                 // select Elixir channel
+    shot("shot_9_rack_elixir.ppm");
+    tap(34 + 4 * 35 + 10, 5);                 // SYNTH tab
+    shot("shot_10_elixir_osc.ppm");
+    // twist the filter cutoff knob down and release (re-render)
+    ui_update(0, 0, 0, 1, 118, 172); ui_update(0, 0, 0, 1, 118, 190); ui_update(0, 0, 0, 0, 0, 0);
+    printf("cutoff now %d\n", song.patch[7].cutoff);
+    tap(220, 20);                             // MOD page
+    shot("shot_11_elixir_mod.ppm");
+    tap(100, 20);                             // next preset
+    printf("preset now %s\n", song.patch[7].name);
+    ui_update(K_UP, 0, K_UP, 0, 0, 0); ui_update(0,0,0,0,0,0);  // channel 6 (sampler)
+    shot("shot_12_elixir_empty.ppm");
     return 0;
 }

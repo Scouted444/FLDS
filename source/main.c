@@ -24,8 +24,9 @@ static int rr;
 void plat_lock(void) { rmutexLock(&seqLock); }
 void plat_unlock(void) { rmutexUnlock(&seqLock); }
 
-int plat_note_on(int inst, int key, int vol, int pan) {
-    const Inst* I = &INSTS[inst];
+void plat_flush(const void* p, int size) { DC_FlushRange(p, size); }
+
+int plat_note_on(const Inst* I, int key, int vol, int pan) {
     if (vol <= 0) return -1;
     int d = key - I->baseKey;
     int oct = d >= 0 ? d / 12 : -((11 - d) / 12);
@@ -34,7 +35,7 @@ int plat_note_on(int inst, int key, int vol, int pan) {
     if (oct > 0) f <<= oct; else f >>= -oct;
     if (f > 65535) f = 65535;
     if (f < 1000) f = 1000;
-    u32 now = nowFrame, dur = I->len * 60 / f + 2;
+    u32 now = nowFrame, dur = I->loopStart ? 0x7fffffff : I->len * 60 / f + 2;
     int ch = -1;
     for (int i = 0; i < 16 && ch < 0; i++) { int c = (rr + i) & 15; if ((s32)(chanEnd[c] - now) <= 0) ch = c; }
     if (ch < 0) {  // steal the voice that ends soonest
@@ -44,8 +45,12 @@ int plat_note_on(int inst, int key, int vol, int pan) {
     }
     rr = (ch + 1) & 15;
     chanEnd[ch] = now + dur;
-    soundPreparePcm(ch | SOUND_START, vol * 16, pan, soundTimerFromHz(f), SoundMode_OneShot,
-                    SoundFmt_Pcm16, I->data, 0, I->len / 2);
+    if (I->loopStart)   // Elixir: attack/decay, then loop the sustain section until note-off
+        soundPreparePcm(ch | SOUND_START, vol * 16, pan, soundTimerFromHz(f), SoundMode_Repeat,
+                        SoundFmt_Pcm16, I->data, I->loopStart / 2, (I->len - I->loopStart) / 2);
+    else
+        soundPreparePcm(ch | SOUND_START, vol * 16, pan, soundTimerFromHz(f), SoundMode_OneShot,
+                        SoundFmt_Pcm16, I->data, 0, I->len / 2);
     return ch;
 }
 
@@ -121,6 +126,12 @@ int main(void) {
     threadPrepare(&seqThread, seqThreadMain, NULL, &seqStack[sizeof seqStack], MAIN_THREAD_PRIO - 8);
     threadStart(&seqThread);
     fatOK = fatInitDefault();
+    // show the splash while the demo's synth patches render
+    ui_draw(backTop, backBot);
+    DC_FlushRange(backTop, sizeof backTop);
+    DC_FlushRange(backBot, sizeof backBot);
+    dmaCopyWords(3, backTop, vTop, sizeof backTop);
+    dmaCopyWords(3, backBot, vBot, sizeof backBot);
     song_demo();
     ui_init();
     keysSetRepeat(18, 4);

@@ -65,7 +65,7 @@ static void setch(int i, const char* nm, int inst, int vol, int pan, int root) {
 void song_new(void) {
     memset(&song, 0, sizeof song);
     memcpy(song.magic, "FLDS", 4);
-    song.version = 1;
+    song.version = SONG_VERSION;
     song.bpm = 130;
     song.swing = 0;
     song.master = 110;
@@ -83,6 +83,7 @@ void song_new(void) {
         song.patName[p][3] = ' '; song.patName[p][4] = '1' + p; song.patName[p][5] = 0;
     }
     memset(song.pl, -1, sizeof song.pl);
+    for (int c = 0; c < NCH; c++) song.patch[c] = PRESETS[0];
     tr.pat = 0; tr.startBar = 0;
 }
 
@@ -143,11 +144,15 @@ void song_demo(void) {
     }
     song.pl[0][0] = 7;
     song.pl[3][7] = 5; song.pl[3][15] = 5;
+    // the lead is played by Elixir, the wavetable synth plugin
+    strcpy(song.ch[7].name, "Elixir");
+    song.ch[7].vol = 74;
+    synth_load(7, 1);
     tr.songMode = 1;
 }
 
 // ------------------------------------------------------------------ sequencer
-typedef struct { int id, left, ch; } Voice;
+typedef struct { int id, left, ch, frames; } Voice;
 static Voice vc[16];
 static int vcNext;
 
@@ -159,14 +164,17 @@ static void trigger(int ch, int key, int vel, int len) {
     int vol = vel * C->vol / 127 * song.master / 127;
     if (vol > 127) vol = 127;
     // closed hat chokes open hat
-    if (C->inst == 2)
+    if (C->inst == 2 && !C->synth)
         for (int i = 0; i < 16; i++)
-            if (vc[i].id >= 0 && vc[i].ch >= 0 && song.ch[vc[i].ch].inst == 3) { plat_note_off(vc[i].id); vc[i].id = -1; }
-    int id = plat_note_on(C->inst, key, vol, C->pan);
+            if (vc[i].id >= 0 && vc[i].ch >= 0 && song.ch[vc[i].ch].inst == 3 && !song.ch[vc[i].ch].synth) { plat_note_off(vc[i].id); vc[i].id = -1; }
+    const Inst* I = chan_inst(ch);
+    int id = plat_note_on(I, key, vol, C->pan);
     if (id < 0) return;
     for (int i = 0; i < 16; i++) if (vc[i].id == id) vc[i].id = -1;   // hw channel got reused
     Voice* v = &vc[vcNext]; vcNext = (vcNext + 1) & 15;
-    v->id = id; v->ch = ch; v->left = INSTS[C->inst].tonal ? len : 0;
+    v->id = id; v->ch = ch; v->left = I->tonal ? len : 0;
+    // previews (and anything while stopped) release on a frame timer, since synth notes sustain
+    v->frames = tr.playing ? 0 : (I->loopStart ? 24 : 0);
     int m = vol + 20; if (m > 127) m = 127;
     if (meter[ch] < m) meter[ch] = m;
     if (meter[NCH] < m) meter[NCH] = m;
@@ -174,7 +182,7 @@ static void trigger(int ch, int key, int vel, int len) {
 
 void seq_killAll(void) {
     plat_lock();
-    for (int i = 0; i < 16; i++) { if (vc[i].id >= 0) plat_note_off(vc[i].id); vc[i].id = -1; vc[i].left = 0; }
+    for (int i = 0; i < 16; i++) { if (vc[i].id >= 0) plat_note_off(vc[i].id); vc[i].id = -1; vc[i].left = 0; vc[i].frames = 0; }
     plat_unlock();
 }
 
@@ -240,4 +248,11 @@ void seq_toggle(void) { if (tr.playing) seq_stop(); else seq_play(); }
 
 void seq_frame(void) {
     for (int i = 0; i <= NCH; i++) meter[i] = meter[i] > 4 ? meter[i] - 4 : 0;
+    plat_lock();
+    for (int i = 0; i < 16; i++)
+        if (vc[i].id >= 0 && vc[i].frames > 0 && --vc[i].frames == 0) { plat_note_off(vc[i].id); vc[i].id = -1; }
+    // a held synth note (looping) keeps the meter alive
+    for (int i = 0; i < 16; i++)
+        if (vc[i].id >= 0 && vc[i].left > 0 && song.ch[vc[i].ch].synth && meter[vc[i].ch] < 70) meter[vc[i].ch] = 70;
+    plat_unlock();
 }

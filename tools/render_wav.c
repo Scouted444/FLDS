@@ -7,21 +7,21 @@
 #include <stdlib.h>
 
 #define OUT_RATE 32768
-typedef struct { int on, inst, vol, pan; double pos, inc; } V;
+typedef struct { int on, vol, pan; const Inst* I; double pos, inc; } V;
 static V v[16];
 static int rr;
 static float *mixL, *mixR;
 static long cur, total;
 
-int plat_note_on(int inst, int key, int vol, int pan) {
-    const Inst* I = &INSTS[inst];
+void plat_flush(const void* p, int n) { (void)p; (void)n; }
+int plat_note_on(const Inst* I, int key, int vol, int pan) {
     double f = I->rate * pow(2.0, (key - I->baseKey) / 12.0);
     if (f > 65535) f = 65535;
     int ch = -1;
     for (int i = 0; i < 16 && ch < 0; i++) { int c = (rr + i) & 15; if (!v[c].on) ch = c; }
     if (ch < 0) ch = rr;
     rr = (ch + 1) & 15;
-    v[ch] = (V){1, inst, vol, pan, 0, f / OUT_RATE};
+    v[ch] = (V){1, vol, pan, I, 0, f / OUT_RATE};
     return ch;
 }
 void plat_note_off(int id) { if (id >= 0 && id < 16) v[id].on = 0; }
@@ -38,9 +38,12 @@ static void render(long n) {
         float l = 0, r = 0;
         for (int c = 0; c < 16; c++) {
             if (!v[c].on) continue;
-            const Inst* I = &INSTS[v[c].inst];
+            const Inst* I = v[c].I;
             long p = (long)v[c].pos;
-            if (p + 1 >= (long)I->len) { v[c].on = 0; continue; }
+            if (p + 1 >= (long)I->len) {
+                if (!I->loopStart) { v[c].on = 0; continue; }
+                v[c].pos -= I->len - I->loopStart; p = (long)v[c].pos;   // sustain loop
+            }
             double fr = v[c].pos - p;
             float s = (float)(I->data[p] * (1 - fr) + I->data[p + 1] * fr) / 32768.f;
             s *= v[c].vol / 127.f;
