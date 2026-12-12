@@ -30,6 +30,21 @@ jobs:
         with:
           tag_name: build-${{ github.run_number }}
           name: FL DS build ${{ github.run_number }}
-          body: "Download **flds.nds** below and put it on your flashcart / SD card (or open it in melonDS). Save files go to `/data/flds/` on the SD card."
+          body: |
+            ## 🎹 FL DS build ${{ github.run_number }}
+
+            **Download `flds.nds` below**, then copy it to your flashcart / SD card (or open it in melonDS).
+            Tap the screen and press **START** to hear the demo song.
+
+            | Button | Action |
+            |:--|:--|
+            | START | Play / stop |
+            | SELECT | Pattern / song mode |
+            | L / R | Switch view |
+            | X / Y | Next / previous pattern |
+
+            Projects save to `/data/flds/` on the SD card.
+
+            Commit: ${{ github.sha }}
           files: flds.nds
           make_latest: true

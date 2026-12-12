@@ -1,0 +1,33 @@
+name: 🐛 Bug report
+description: Something doesn't work right in FL DS
+labels: [bug]
+body:
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened?
+      description: What did you do, what did you expect, and what happened instead?
+    validations:
+      required: true
+  - type: dropdown
+    id: device
+    attributes:
+      label: Where are you running it?
+      options:
+        - Original DS / DS Lite (flashcart)
+        - DSi / DSi XL
+        - 3DS / 2DS (TWiLight Menu++)
+        - melonDS
+        - Other emulator
+    validations:
+      required: true
+  - type: input
+    id: build
+    attributes:
+      label: Build number
+      placeholder: e.g. build-3
+  - type: textarea
+    id: shots
+    attributes:
+      label: Screenshots or video
+      description: Drag images here if you have any.
