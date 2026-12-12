@@ -182,7 +182,7 @@ static void drawRack(void) {
         int m = meter[c] * 14 / 127;
         if (m) g_fill(83, y + 16 - m, 2, m, C_GREEN);
         g_fill(87, y + 1, 3, 16, sel ? C_GREEN : C_BGD);
-        if (ch->synth) { g_hline(38, y + 14, 44, COL8(0x7c, 0xf2, 0x9a)); g_hline(38, y + 15, 44, COL8(0x3a, 0x7a, 0x4c)); }
+        if (ch->synth) { const u8* ec = ENGINES[song.plug[c].engine].rgb; u16 col = COL8(ec[0], ec[1], ec[2]); g_hline(38, y + 14, 44, col); g_hline(38, y + 15, 44, g_shade(col, -100)); }
 
         if (clip_isSimple(cl, ch->root)) {
             for (int s = 0; s < NSTEP; s++) {
@@ -744,7 +744,7 @@ static void drawTop(void) {
     else if (tab == T_PIANO) hint = "Tap to draw, drag to move";
     else if (tab == T_MIXER) hint = "Drag faders and pan knobs";
     else if (tab == T_SONG) hint = "Paint patterns into song";
-    else hint = song.ch[selCh].synth ? "Elixir: twist knobs, let go" : "Load Elixir on a channel";
+    else hint = song.ch[selCh].synth ? "Twist knobs, let go to hear" : "Pick a plugin for this channel";
     g_text(4, 180, hint, toastT > 0 ? C_ORANGE : C_TXT);
     g_fill(198, 178, 55, 12, COL8(0x12, 0x15, 0x17));
     int A = meter[NCH] * 5 / 127, py = 184;
@@ -756,28 +756,28 @@ static void drawTop(void) {
     }
 }
 
-// ================================================================== ELIXIR (wavetable synth plugin)
+// ================================================================== PLUGINS (SYNTH tab)
+// Browser, per-engine editors (Elixir has a custom layout, the others are laid
+// out from their parameter metadata), wavetable drawing and SD save/load.
 
 enum { CK_KNOB, CK_CYCLE, CK_RADIO, CK_TOGGLE };
 typedef struct { u8 page, kind, x, y, w, h, off, mn, mx; const char* label; } Ctl;
-#define PO(f) offsetof(Patch, f)
+#define PO(f) offsetof(ElixirP, f)
 static const Ctl CTL[] = {
-    // OSC page: oscillator A / B knob rows
     {0, CK_KNOB, 16, 89, 0, 0, PO(aPos), 0, 127, "POS"},   {0, CK_KNOB, 40, 89, 0, 0, PO(aLevel), 0, 127, "LVL"},
     {0, CK_KNOB, 64, 89, 0, 0, PO(aUni), 1, 5, "UNI"},     {0, CK_KNOB, 88, 89, 0, 0, PO(aDet), 0, 4, "DET"},
     {0, CK_KNOB, 112, 89, 0, 0, PO(aSemi), 0, 48, "SEMI"},
     {0, CK_KNOB, 143, 89, 0, 0, PO(bPos), 0, 127, "POS"},  {0, CK_KNOB, 167, 89, 0, 0, PO(bLevel), 0, 127, "LVL"},
     {0, CK_KNOB, 191, 89, 0, 0, PO(bUni), 1, 5, "UNI"},    {0, CK_KNOB, 215, 89, 0, 0, PO(bDet), 0, 4, "DET"},
     {0, CK_KNOB, 239, 89, 0, 0, PO(bSemi), 0, 48, "SEMI"},
-    {0, CK_CYCLE, 40, 30, 85, 8, PO(aTable), 0, NWT - 1, 0},
-    {0, CK_CYCLE, 167, 30, 85, 8, PO(bTable), 0, NWT - 1, 0},
+    {0, CK_CYCLE, 40, 30, 85, 8, PO(aTable), 0, NWT, 0},
+    {0, CK_CYCLE, 167, 30, 85, 8, PO(bTable), 0, NWT, 0},
     {0, CK_TOGGLE, 131, 30, 9, 8, PO(bOn), 0, 1, 0},
     {0, CK_KNOB, 25, 141, 0, 0, PO(sub), 0, 127, "LVL"},   {0, CK_KNOB, 73, 141, 0, 0, PO(noise), 0, 127, "LVL"},
     {0, CK_RADIO, 172, 114, 16, 9, PO(fType), 0, 0, "LP"}, {0, CK_RADIO, 190, 114, 16, 9, PO(fType), 1, 1, "BP"},
     {0, CK_RADIO, 208, 114, 16, 9, PO(fType), 2, 2, "HP"},
     {0, CK_KNOB, 118, 172, 0, 0, PO(cutoff), 0, 127, "CUTOFF"}, {0, CK_KNOB, 156, 172, 0, 0, PO(res), 0, 127, "RES"},
     {0, CK_KNOB, 194, 172, 0, 0, PO(fEnv), 0, 127, "ENV"},      {0, CK_KNOB, 232, 172, 0, 0, PO(drive), 0, 127, "DRIVE"},
-    // MOD page
     {1, CK_KNOB, 24, 89, 0, 0, PO(atk), 0, 127, "ATK"},  {1, CK_KNOB, 64, 89, 0, 0, PO(dec), 0, 127, "DEC"},
     {1, CK_KNOB, 104, 89, 0, 0, PO(sus), 0, 127, "SUS"},
     {1, CK_KNOB, 151, 89, 0, 0, PO(e2Atk), 0, 127, "ATK"}, {1, CK_KNOB, 191, 89, 0, 0, PO(e2Dec), 0, 127, "DEC"},
@@ -789,35 +789,56 @@ static const Ctl CTL[] = {
     {1, CK_KNOB, 221, 134, 0, 0, PO(vol), 0, 127, "VOLUME"},
 };
 #define NCTL ((int)(sizeof CTL / sizeof CTL[0]))
-static int synPage, synCtl = -1;
-static Patch synBefore;
 static const char* LFODEST[4] = {"WT POS A", "WT POS B", "CUTOFF", "PITCH"};
+static const char* WTNAME(int t) { return t >= NWT ? "Custom (drawn)" : WT_NAMES[t]; }
 
-static u8* ctlField(const Ctl* c) { return (u8*)&song.patch[selCh] + c->off; }
+static int synPage, synCtl = -1, synBrowse, browseCat = ENG_ELIXIR, browseScroll, menuOpen;
+static int drawing, drawLastI, drawLastV;
+static Plugin synBefore;
+static s8 waveBefore[256];
+static char sdNames[32][24];
+static int sdCount = -1;
+#define CAT_SD NENG
 
-static void ctlValue(const Ctl* c, char* b) {
-    int v = *ctlField(c);
-    if (c->off == PO(aSemi) || c->off == PO(bSemi)) sprintf(b, "%+d", v - 24);
-    else if (c->off == PO(aUni) || c->off == PO(bUni)) sprintf(b, "%dV", v);
-    else if (c->off == PO(cutoff)) { int hz = (int)(40.f * exp2f(v / 127.f * 8.6f)); if (hz >= 1000) sprintf(b, "%d.%dK", hz / 1000, hz % 1000 / 100); else sprintf(b, "%d", hz); }
-    else if (c->off == PO(fEnv)) sprintf(b, "%+d", (v - 64) * 100 / 64);
-    else if (c->off == PO(lfoRate)) { static const u8 R[8] = {1, 2, 3, 4, 6, 8, 12, 16}; sprintf(b, "%dHZ", R[v & 7] * 2); }
-    else sprintf(b, "%d", c->mx == 127 ? v * 100 / 127 : v);
+static Plugin* curPlug(void) { return &song.plug[selCh]; }
+static ElixirP* curEl(void) { return (ElixirP*)song.plug[selCh].p; }
+static u16 engCol(int e) { const u8* c = ENGINES[e].rgb; return COL8(c[0], c[1], c[2]); }
+static u8* ctlField(const Ctl* c) { return curPlug()->p + c->off; }
+
+static void fmtParam(int fmt, int v, int mx, const char* const* ch, char* b) {
+    switch (fmt) {
+    case F_SEMI: sprintf(b, "%+d", v - 24); break;
+    case F_UNI: sprintf(b, "%dV", v); break;
+    case F_DET: sprintf(b, "%+d", v - 4); break;
+    case F_BIP: sprintf(b, "%+d", (v - 64) * 100 / 64); break;
+    case F_LFOHZ: { static const u8 R[8] = {1, 2, 3, 4, 6, 8, 12, 16}; sprintf(b, "%dHZ", R[v & 7] * 2); break; }
+    case F_HZ: { int hz = (int)(40.f * exp2f(v / 127.f * 8.6f)); if (hz >= 1000) sprintf(b, "%d.%dK", hz / 1000, hz % 1000 / 100); else sprintf(b, "%d", hz); break; }
+    case F_CHOICE: strncpy(b, ch ? ch[v] : "?", 7); b[7] = 0; break;
+    case F_PCT: sprintf(b, "%d", mx == 127 ? v * 100 / 127 : v); break;
+    default: sprintf(b, "%d", v);
+    }
+}
+static int elFmt(int off) {
+    if (off == PO(aSemi) || off == PO(bSemi)) return F_SEMI;
+    if (off == PO(aUni) || off == PO(bUni)) return F_UNI;
+    if (off == PO(cutoff)) return F_HZ;
+    if (off == PO(fEnv)) return F_BIP;
+    if (off == PO(lfoRate)) return F_LFOHZ;
+    return F_PCT;
 }
 
-static void synthKnob(int cx, int cy, int v, int mn, int mx, int hot) {
+static void synthKnob(int cx, int cy, int r, int v, int mn, int mx, int hot, u16 acc) {
     int val = (v - mn) * 127 / (mx - mn ? mx - mn : 1);
-    // value arc
-    int a1 = -24 + val * 48 / 127;
+    int a1 = -24 + val * 48 / 127, R = r + 3;
     for (int a = -24; a <= 24; a++) {
-        int px = cx + isin64(a) * 9 / 127, py = cy - isin64(a + 16) * 9 / 127;
-        g_pset(px, py, a <= a1 ? (hot ? COL8(0xff, 0xff, 0xff) : E_ACC) : E_LINE);
-        g_pset(px, py + 1, a <= a1 ? g_shade(E_ACC, -80) : E_BG);
+        int px = cx + isin64(a) * R / 127, py = cy - isin64(a + 16) * R / 127;
+        g_pset(px, py, a <= a1 ? (hot ? COL8(0xff, 0xff, 0xff) : acc) : E_LINE);
+        g_pset(px, py + 1, a <= a1 ? g_shade(acc, -80) : E_BG);
     }
-    g_circle(cx, cy, 6, COL8(0x0e, 0x0c, 0x14));
-    g_circle(cx, cy, 5, COL8(0x4a, 0x43, 0x63));
-    g_circle(cx, cy - 1, 4, COL8(0x5a, 0x52, 0x78));
-    g_line(cx, cy, cx + isin64(a1) * 5 / 127, cy - isin64(a1 + 16) * 5 / 127, E_TXT);
+    g_circle(cx, cy, r, COL8(0x0e, 0x0c, 0x14));
+    g_circle(cx, cy, r - 1, COL8(0x4a, 0x43, 0x63));
+    g_circle(cx, cy - 1, r - 2, COL8(0x5a, 0x52, 0x78));
+    g_line(cx, cy, cx + isin64(a1) * (r - 1) / 127, cy - isin64(a1 + 16) * (r - 1) / 127, E_TXT);
 }
 
 static void ePanel(int x, int y, int w, int h, const char* title) {
@@ -827,24 +848,65 @@ static void ePanel(int x, int y, int w, int h, const char* title) {
     if (title) g_tiny(x + 4, y + 3, title, E_DIM);
 }
 
-static void flask(int x, int y, int s) {   // Elixir logo: a little potion flask
-    g_fill(x + 3 * s, y, 3 * s, s, E_TXT);
-    g_fill(x + 3 * s, y + s, 3 * s, 3 * s, COL8(0x9a, 0x90, 0xc0));
-    for (int j = 0; j < 5 * s; j++) {
-        int w = 3 * s + j * 6 * s / (5 * s);
-        u16 c = j < s ? COL8(0x9a, 0x90, 0xc0) : g_mix(E_ACC, COL8(0x2a, 0x9a, 0x5a), j * 256 / (5 * s));
-        g_hline(x + (9 * s - w) / 2, y + 4 * s + j, w, c);
-    }
-    g_pset(x + 3 * s, y + 6 * s, COL8(0xff, 0xff, 0xff));
-    g_pset(x + 5 * s, y + 7 * s, COL8(0xff, 0xff, 0xff));
+static void btn(int x, int y, int w, int h, const char* s, int on, u16 acc) {
+    g_fill(x, y, w, h, on ? acc : E_PANEL2);
+    g_rect(x, y, w, h, on ? g_shade(acc, -60) : E_LINE);
+    g_tinyc(x, y + (h - 5) / 2, w, s, on ? E_BG : E_TXT);
 }
 
+// engine icons: a small emblem per engine
+static void engIcon(int e, int x, int y, int s) {
+    u16 c = engCol(e), d = g_shade(c, -120);
+    g_fill(x, y, 10 * s, 10 * s, d);
+    g_rect(x, y, 10 * s, 10 * s, c);
+    switch (e) {
+    case ENG_ELIXIR:   // flask
+        g_fill(x + 4 * s, y + 2 * s, 2 * s, 3 * s, COL8(0xd0, 0xc8, 0xf0));
+        for (int j = 0; j < 3 * s; j++) g_hline(x + (5 * s) - (2 * s + j * 2 / 2) / 1 + 0, y + 5 * s + j, 1, c);
+        g_fill(x + 2 * s, y + 5 * s, 6 * s, 3 * s, c);
+        break;
+    case ENG_TRIO:     // three bars
+        for (int i = 0; i < 3; i++) g_fill(x + (2 + i * 2) * s, y + (6 - i * 2) * s, s, (2 + i * 2) * s, c);
+        break;
+    case ENG_FERRUM:   // two linked operators
+        g_ring(x + 3 * s, y + 6 * s, 2 * s, c); g_ring(x + 7 * s, y + 3 * s, 2 * s, c);
+        g_line(x + 4 * s, y + 5 * s, x + 6 * s, y + 4 * s, c);
+        break;
+    case ENG_TWANG:    // string
+        g_line(x + s, y + 8 * s, x + 9 * s, y + 2 * s, c);
+        g_circle(x + 5 * s, y + 5 * s, s, COL8(0xff, 0xff, 0xff));
+        break;
+    case ENG_THUMP:    // drum
+        g_fill(x + 2 * s, y + 4 * s, 6 * s, 4 * s, c);
+        g_hline(x + 2 * s, y + 3 * s, 6 * s, COL8(0xff, 0xff, 0xff));
+        break;
+    default:           // SD card
+        g_fill(x + 2 * s, y + 2 * s, 6 * s, 7 * s, COL8(0x9a, 0xa2, 0xaa));
+        g_fill(x + 3 * s, y + 2 * s, 4 * s, 2 * s, COL8(0x40, 0x44, 0x48));
+    }
+}
+
+// ------------------------------------------------------------------ Elixir widgets
 static void wtDisplay(int x, int y, int w, int h, int table, int pos, int on) {
     g_fill(x, y, w, h, E_SCR);
     g_rect(x, y, w, h, COL8(0x0a, 0x09, 0x10));
     int ww = w - 36, amp = h / 5, base = y + h - amp - 4;
-    const s16 (*T)[256] = WAVETABLES[table % NWT];
     int fpos = pos * 15 * 256 / 127, cur = fpos >> 8;
+    // custom table: preview the drawing sweeping from soft to full brightness
+    static s16 cust[16][256];
+    const s16 (*T)[256];
+    if (table >= NWT) {
+        const s8* wv = song.wave[selCh];
+        for (int f = 0; f < 16; f++) {
+            int k = 15 - f;   // crude smoothing preview
+            for (int i = 0; i < 256; i++) {
+                int a = 0;
+                for (int d = -k; d <= k; d++) a += wv[(i + d) & 255];
+                cust[f][i] = a * 256 / (2 * k + 1);
+            }
+        }
+        T = (const s16 (*)[256])cust;
+    } else T = WAVETABLES[table];
     for (int f = 0; f < 16; f++) {
         int ox = x + 4 + f * 2, oy = base - f * (h - 2 * amp - 8) / 15;
         u16 c = on ? (f == cur ? E_ACC : g_mix(E_SCR, E_ACC2, 70 + f * 4)) : g_mix(E_SCR, E_DIM, 60);
@@ -856,7 +918,6 @@ static void wtDisplay(int x, int y, int w, int h, int table, int pos, int on) {
         }
     }
     if (!on) return;
-    // redraw the exact (interpolated) frame on top, bright and thick
     int f0 = cur, f1 = f0 < 15 ? f0 + 1 : 15, fr = fpos & 255, py = 0;
     int ox = x + 4 + fpos * 2 / 256, oy = base - fpos * (h - 2 * amp - 8) / (15 * 256);
     for (int i = 0; i <= 40; i++) {
@@ -871,15 +932,15 @@ static void wtDisplay(int x, int y, int w, int h, int table, int pos, int on) {
     }
 }
 
-static void filterGraph(int x, int y, int w, int h, const Patch* P) {
+static void filterGraph(int x, int y, int w, int h, int type, int cutoff, int res) {
     g_fill(x, y, w, h, E_SCR);
     for (int i = 1; i < 4; i++) g_vline(x + i * w / 4, y + 1, h - 2, COL8(0x22, 0x1e, 0x30));
-    float fc = 40.f * exp2f(P->cutoff / 127.f * 8.6f), k = 2.f - 1.96f * (P->res / 127.f);
+    float fc = 40.f * exp2f(cutoff / 127.f * 8.6f), k = 2.f - 1.96f * (res / 127.f);
     int py = 0;
     for (int i = 0; i < w; i++) {
         float f = 20.f * exp2f(i * 9.6f / w), wv = f / fc;
         float den = sqrtf((1 - wv * wv) * (1 - wv * wv) + (wv * k) * (wv * k));
-        float m = P->fType == 0 ? 1.f / den : P->fType == 1 ? wv * k / den : wv * wv / den;
+        float m = type == 0 ? 1.f / den : type == 1 ? wv * k / den : wv * wv / den;
         float db = 20.f * log10f(m + 1e-6f);
         int yy = y + h / 3 - (int)(db * (h / 3) / 18.f);
         if (yy < y + 1) yy = y + 1;
@@ -908,14 +969,14 @@ static void envGraph(int x, int y, int w, int h, int atk, int dec, int sus, u16 
     g_circle(dx, sy, 1, COL8(0xff, 0xff, 0xff));
 }
 
-static void lfoGraph(int x, int y, int w, int h, const Patch* P) {
+static void lfoGraph(int x, int y, int w, int h, int shape) {
     g_fill(x, y, w, h, E_SCR);
     g_hline(x + 1, y + h / 2, w - 2, COL8(0x22, 0x1e, 0x30));
     int py = 0;
     for (int i = 0; i < w - 4; i++) {
         u32 ph = (u32)((u64)i * 2 * 0xFFFFFFFFu / (w - 4));
         int v;
-        switch (P->lfoShape & 3) {
+        switch (shape & 3) {
         case 0: v = isin64(ph >> 26) * 258; break;
         case 1: { int t = (int)(ph >> 16); v = -(t < 32768 ? t * 2 - 32768 : (65535 - t) * 2 - 32768); break; }
         case 2: v = 32767 - (int)(ph >> 16); break;
@@ -925,90 +986,175 @@ static void lfoGraph(int x, int y, int w, int h, const Patch* P) {
         if (i) g_line(x + 1 + i, py, x + 2 + i, yy, E_ACC2);
         py = yy;
     }
-    // moving dot
-    int t = (frame * (1 + P->lfoRate)) % (w - 4);
-    (void)t;
 }
 
-static void drawSynthEmpty(void) {
-    g_vgrad(0, 14, SW, SH - 14, E_PANEL, E_BG);
-    flask(110, 24, 4);
-    g_textc(0, 74, SW, "Elixir", E_ACC);
-    g_tinyc(0, 85, SW, "WAVETABLE SYNTH", E_DIM);
-    char b[40];
-    sprintf(b, "LOAD ON '%s' WITH A PRESET:", song.ch[selCh].name);
-    g_tinyc(0, 100, SW, b, E_TXT);
-    for (int i = 0; i < NPRESET; i++) {
-        int x = 8 + (i % 3) * 81, y = 110 + (i / 3) * 18;
-        g_fill(x, y, 78, 15, E_PANEL2);
-        g_rect(x, y, 78, 15, E_LINE);
-        g_textc(x, y + 4, 78, PRESETS[i].name, E_TXT);
+// waveform overview of the rendered sound (generic editor scope)
+static void scope(int x, int y, int w, int h, u16 c) {
+    g_fill(x, y, w, h, E_SCR);
+    g_rect(x, y, w, h, COL8(0x0a, 0x09, 0x10));
+    const Inst* I = chan_inst(selCh);
+    if (!I->data || !I->len) return;
+    int mid = y + h / 2;
+    g_hline(x + 1, mid, w - 2, COL8(0x22, 0x1e, 0x30));
+    for (int i = 0; i < w - 2; i++) {
+        u32 a = (u32)i * I->len / (w - 2), b = (u32)(i + 1) * I->len / (w - 2);
+        int mn = 0, mx = 0;
+        for (u32 k = a; k < b; k += 4) { int v = I->data[k]; if (v < mn) mn = v; if (v > mx) mx = v; }
+        int y0 = mid - mx * (h / 2 - 2) / 32767, y1 = mid - mn * (h / 2 - 2) / 32767;
+        u16 cc = (I->loopStart && a >= I->loopStart) ? g_shade(c, -50) : c;
+        g_vline(x + 1 + i, y0, y1 - y0 + 1, cc);
     }
-    g_tinyc(0, 168, SW, "SAMPLER CHANNEL - PICK ONE TO SWAP IN ELIXIR", E_DIM);
-    g_tinyc(0, 178, SW, "TIP: CHANNELS CHANGE WITH THE D-PAD", E_DIM);
+    if (I->loopStart) {
+        int lx = x + 1 + (int)((u64)I->loopStart * (w - 2) / I->len);
+        g_vline(lx, y + 1, h - 2, COL8(0xff, 0xff, 0xff));
+        g_tiny(lx + 3, y + 3, "LOOP", E_DIM);
+    } else g_tiny(x + w - 34, y + 3, "ONE-SHOT", E_DIM);
 }
 
-static void drawSynth(void) {
-    if (!song.ch[selCh].synth) { drawSynthEmpty(); return; }
-    Patch* P = &song.patch[selCh];
-    g_fill(0, 14, SW, SH - 14, E_BG);
-    // header / preset bar
-    g_vgrad(0, 14, SW, 14, COL8(0x36, 0x2f, 0x4e), COL8(0x24, 0x1f, 0x34));
-    flask(3, 15, 1);
-    g_text(15, 17, "Elixir", E_ACC);
-    arrowBtn(56, 16, 10, 10, -1);
-    g_fill(67, 16, 96, 10, E_SCR);
-    g_textc(67, 17, 96, P->name, E_TXT);
-    arrowBtn(164, 16, 10, 10, 1);
-    for (int i = 0; i < 2; i++) {
-        int x = 180 + i * 37, on = synPage == i;
-        g_fill(x, 16, 35, 10, on ? E_ACC : E_PANEL2);
-        g_tinyc(x, 18, 35, i ? "MOD" : "OSC", on ? E_BG : E_DIM);
+// ------------------------------------------------------------------ generic layout (metadata driven)
+typedef struct { int param, x, y; } Slot;
+typedef struct { int group, x, y, w; } PanelR;
+static Slot gSlots[24]; static int gNS;
+static PanelR gPanels[8]; static int gNP;
+static int gRows;
+static void layoutGeneric(int e, int page) {
+    const Engine* E = &ENGINES[e];
+    gNS = gNP = 0; gRows = 0;
+    int x = 2, y = 75;
+    for (int g = 0; g < E->ngroups; g++) {
+        if (E->groups[g].page != page) continue;
+        int n = 0;
+        for (int i = 0; i < E->nparams; i++) if (E->params[i].group == g) n++;
+        int w = 8 + n * 28;
+        if (x + w > 254) { x = 2; y += 59; }
+        gPanels[gNP++] = (PanelR){g, x, y, w};
+        int k = 0;
+        for (int i = 0; i < E->nparams; i++)
+            if (E->params[i].group == g) gSlots[gNS++] = (Slot){i, x + 18 + k++ * 28, y + 25};
+        x += w + 2;
+        gRows = (y - 75) / 59 + 1;
     }
+}
+
+static void drawKeys(int x, int y, int w, int h) {
+    static const u8 WH[8] = {0, 2, 4, 5, 7, 9, 11, 12};
+    int ww = w / 15;
+    for (int i = 0; i < 15; i++) {
+        g_fill(x + i * ww, y, ww - 1, h, COL8(0xe6, 0xe2, 0xf0));
+        g_fill(x + i * ww, y + h - 3, ww - 1, 3, COL8(0xb8, 0xb2, 0xc8));
+    }
+    for (int i = 0; i < 14; i++) {
+        int n = i % 7;
+        if (n == 2 || n == 6) continue;
+        g_fill(x + i * ww + ww * 2 / 3, y, ww * 2 / 3, h * 3 / 5, COL8(0x1a, 0x17, 0x24));
+    }
+    g_tiny(x + 2, y + h - 10, "C4", COL8(0x60, 0x5a, 0x70));
+    g_tiny(x + 7 * ww + 2, y + h - 10, "C5", COL8(0x60, 0x5a, 0x70));
+    (void)WH;
+}
+static int keyAt(int x, int y, int kx, int ky, int w, int h) {
+    static const u8 WH[7] = {0, 2, 4, 5, 7, 9, 11};
+    int ww = w / 15, i = (x - kx) / ww;
+    if (i < 0 || i > 14) return -1;
+    if (y - ky < h * 3 / 5) {   // black key?
+        int rel = (x - kx) - i * ww;
+        int n = i % 7;
+        if (rel > ww * 2 / 3 && n != 2 && n != 6 && i < 14) return 48 + (i / 7) * 12 + WH[n] + 1;
+        if (rel < ww / 3 && i > 0 && n != 0 && n != 3) return 48 + (i / 7) * 12 + WH[n] - 1;
+    }
+    return 48 + (i / 7) * 12 + (i == 14 ? 12 : WH[i % 7]);
+}
+
+static void drawGeneric(int e) {
+    const Engine* E = &ENGINES[e];
+    u16 c = engCol(e);
+    scope(2, 29, 252, 44, c);
+    g_tiny(5, 32, E->tag, c);
+    layoutGeneric(e, synPage);
+    for (int p = 0; p < gNP; p++) ePanel(gPanels[p].x, gPanels[p].y, gPanels[p].w, 57, E->groups[gPanels[p].group].name);
+    char b[16];
+    for (int s = 0; s < gNS; s++) {
+        const Param* P = &E->params[gSlots[s].param];
+        int v = curPlug()->p[P->off], cx = gSlots[s].x, cy = gSlots[s].y;
+        if (P->fmt == F_CHOICE) {
+            g_fill(cx - 13, cy - 6, 27, 13, E_SCR);
+            g_rect(cx - 13, cy - 6, 27, 13, c);
+            fmtParam(P->fmt, v, P->mx, P->choices, b);
+            b[6] = 0;
+            g_tinyc(cx - 13, cy - 2, 27, b, c);
+        } else synthKnob(cx, cy, 8, v, P->mn, P->mx, synCtl == 1000 + s, c);
+        g_tinyc(cx - 15, cy + 13, 30, P->label, E_DIM);
+        if (P->fmt != F_CHOICE) { fmtParam(P->fmt, v, P->mx, P->choices, b); g_tinyc(cx - 15, cy + 20, 30, b, synCtl == 1000 + s ? COL8(0xff, 0xff, 0xff) : E_TXT); }
+    }
+    if (gRows < 2) {   // spare row: a test keyboard
+        ePanel(2, 134, 252, 57, "PLAY IT");
+        drawKeys(5, 145, 246, 44);
+    }
+}
+
+// ------------------------------------------------------------------ Elixir pages
+static void drawElixir(void) {
+    ElixirP* P = curEl();
     char b[16];
     if (synPage == 0) {
         for (int o = 0; o < 2; o++) {
-            int px = o ? 129 : 2;
-            int on = o ? P->bOn : 1;
+            int px = o ? 129 : 2, on = o ? P->bOn : 1;
             ePanel(px, 28, 125, 83, 0);
             if (o) { g_fill(px + 3, 30, 8, 7, COL8(0x0e, 0x0c, 0x14)); if (on) g_fill(px + 4, 31, 6, 5, E_ACC); }
             g_tiny(px + (o ? 14 : 4), 31, o ? "OSC B" : "OSC A", on ? E_TXT : E_DIM);
             g_fill(px + 38, 30, 85, 8, E_SCR);
-            g_tiny(px + 41, 31, WT_NAMES[(o ? P->bTable : P->aTable) % NWT], on ? E_ACC : E_DIM);
+            int t = o ? P->bTable : P->aTable;
+            g_tiny(px + 41, 31, WTNAME(t), on ? (t >= NWT ? COL8(0xff, 0xd0, 0x60) : E_ACC) : E_DIM);
             g_tiny(px + 117, 31, ">", E_DIM);
-            wtDisplay(px + 3, 40, 119, 36, o ? P->bTable : P->aTable, o ? P->bPos : P->aPos, on);
+            wtDisplay(px + 3, 40, 119, 36, t, o ? P->bPos : P->aPos, on);
         }
         ePanel(2, 113, 46, 78, "SUB");
         ePanel(50, 113, 46, 78, "NOISE");
         ePanel(98, 113, 156, 78, "FILTER");
-        filterGraph(101, 125, 150, 34, P);
+        filterGraph(101, 125, 150, 34, P->fType, P->cutoff, P->res);
         g_fill(4, 166, 90, 22, E_PANEL2);
         g_rect(4, 166, 90, 22, E_LINE);
         for (int i = 0; i < 4; i++) g_vline(30 + i, 172 + i, 10 - i * 2, E_ACC);
         g_text(40, 173, "TEST", E_TXT);
-    } else {
+    } else if (synPage == 1) {
         ePanel(2, 28, 125, 83, "ENV 1   AMP");
         ePanel(129, 28, 125, 83, "ENV 2   FILTER");
         envGraph(5, 40, 119, 36, P->atk, P->dec, P->sus, E_ACC);
         envGraph(132, 40, 119, 36, P->e2Atk, P->e2Dec, 0, E_ACC2);
         ePanel(2, 113, 185, 78, "LFO 1");
-        lfoGraph(5, 125, 179, 34, P);
+        lfoGraph(5, 125, 179, 34, P->lfoShape);
         ePanel(189, 113, 65, 78, "MASTER");
-        g_fill(192, 159, 59, 13, E_PANEL2); g_rect(192, 159, 59, 13, E_LINE);
-        g_tinyc(192, 163, 59, "TEST", E_TXT);
-        g_fill(192, 175, 59, 13, COL8(0x3a, 0x22, 0x30)); g_rect(192, 175, 59, 13, E_LINE);
-        g_tinyc(192, 179, 59, "UNLOAD", COL8(0xe0, 0x9a, 0xb0));
+        btn(192, 159, 59, 13, "TEST", 0, E_ACC);
+    } else {
+        // DRAW page: sketch your own wavetable
+        ePanel(2, 28, 252, 125, "DRAW A WAVE  (USED BY OSCS SET TO CUSTOM)");
+        g_fill(4, 39, 248, 112, E_SCR);
+        g_hline(4, 95, 248, COL8(0x2a, 0x25, 0x3a));
+        for (int k = 1; k < 4; k++) g_vline(4 + k * 62, 40, 110, COL8(0x22, 0x1e, 0x30));
+        const s8* w = song.wave[selCh];
+        int py = 95 - w[0] * 54 / 127;
+        for (int i = 1; i < 248; i++) {
+            int si = i * 256 / 248, yy = 95 - w[si] * 54 / 127;
+            g_vline(4 + i, yy < 95 ? yy : 95, (yy < 95 ? 95 - yy : yy - 95) + 1, g_mix(E_SCR, E_ACC, 50));
+            g_line(3 + i, py, 4 + i, yy, E_ACC);
+            py = yy;
+        }
+        static const char* L[5] = {"SINE", "SAW", "SQUARE", "TRI", "SMOOTH"};
+        for (int i = 0; i < 5; i++) btn(2 + i * 51, 156, 48, 14, L[i], 0, E_ACC);
+        btn(2, 174, 82, 16, P->aTable >= NWT ? "OSC A: CUSTOM" : "USE ON OSC A", P->aTable >= NWT, COL8(0xff, 0xd0, 0x60));
+        btn(87, 174, 82, 16, P->bOn && P->bTable >= NWT ? "OSC B: CUSTOM" : "USE ON OSC B", P->bOn && P->bTable >= NWT, COL8(0xff, 0xd0, 0x60));
+        btn(172, 174, 82, 16, "TEST", 0, E_ACC);
+        return;
     }
-    // controls
     for (int i = 0; i < NCTL; i++) {
         const Ctl* c = &CTL[i];
         if (c->page != synPage) continue;
         int v = *ctlField(c);
         if (c->kind == CK_KNOB) {
             int dim = synPage == 0 && c->x > 128 && c->y < 100 && !P->bOn;
-            synthKnob(c->x, c->y, v, c->mn, c->mx, synCtl == i);
+            synthKnob(c->x, c->y, 6, v, c->mn, c->mx, synCtl == i, E_ACC);
             g_tinyc(c->x - 14, c->y + 9, 28, c->label, dim ? E_LINE : E_DIM);
-            ctlValue(c, b);
+            fmtParam(elFmt(c->off), v, c->mx, 0, b);
             g_tinyc(c->x - 14, c->y + 15, 28, b, synCtl == i ? COL8(0xff, 0xff, 0xff) : (dim ? E_LINE : E_TXT));
         } else if (c->kind == CK_RADIO) {
             int on = v == c->mn;
@@ -1021,46 +1167,282 @@ static void drawSynth(void) {
             g_tiny(c->x + 4, c->y + 3, b, E_ACC2);
         }
     }
+}
+
+// ------------------------------------------------------------------ browser
+static void scanSD(void) { sdCount = plat_has_storage() ? plat_list_plugins(sdNames, 32) : 0; }
+
+static int catCount(int cat) { return cat == CAT_SD ? (sdCount < 0 ? 0 : sdCount) : ENGINES[cat].npresets; }
+
+static void drawBrowser(void) {
+    g_fill(0, 14, SW, SH - 14, E_BG);
+    g_vgrad(0, 14, SW, 14, COL8(0x36, 0x2f, 0x4e), COL8(0x24, 0x1f, 0x34));
+    g_text(4, 17, "Plugin browser", E_TXT);
+    char b[40];
+    sprintf(b, "FOR '%s'", song.ch[selCh].name);
+    g_tiny(98, 19, b, E_DIM);
+    if (song.ch[selCh].synth) btn(226, 16, 27, 10, "BACK", 0, E_ACC);
+    // categories
+    for (int c = 1; c <= CAT_SD; c++) {
+        int y = 30 + (c - 1) * 27, on = browseCat == c;
+        u16 col = c == CAT_SD ? COL8(0xa0, 0xa8, 0xb0) : engCol(c);
+        g_fill(2, y, 92, 25, on ? g_shade(col, -150) : E_PANEL);
+        g_rect(2, y, 92, 25, on ? col : E_LINE);
+        engIcon(c == CAT_SD ? 0 : c, 5, y + 3, 2);
+        g_text(28, y + 4, c == CAT_SD ? "My files" : ENGINES[c].name, on ? COL8(0xff, 0xff, 0xff) : E_TXT);
+        g_tiny(28, y + 14, c == CAT_SD ? "SD CARD" : ENGINES[c].tag, on ? col : E_DIM);
+    }
+    // list
+    g_fill(96, 30, 158, 161, E_PANEL);
+    g_rect(96, 30, 158, 161, E_LINE);
+    int n = catCount(browseCat);
+    if (browseCat == CAT_SD) {
+        if (!plat_has_storage()) { g_textc(96, 80, 158, "No SD card", E_DIM); g_tinyc(96, 94, 158, "PLUGINS LOAD FROM YOUR SD CARD", E_DIM); return; }
+        if (!n) {
+            g_textc(96, 60, 158, "No plugins yet", E_DIM);
+            g_tinyc(96, 76, 158, "PUT .FDP FILES IN", E_DIM);
+            g_tinyc(96, 84, 158, "/DATA/FLDS/PLUGINS/", E_ACC);
+            g_tinyc(96, 100, 158, "GET THEM FROM THE PLUGIN STORE", E_DIM);
+            g_tinyc(96, 108, 158, "OR MAKE THEM IN THE PLUGIN MAKER", E_DIM);
+            g_tinyc(96, 116, 158, "(SEE THE FL DS GITHUB PAGE)", E_DIM);
+            g_tinyc(96, 132, 158, "OR TWEAK A SOUND AND USE", E_DIM);
+            g_tinyc(96, 140, 158, "MENU > SAVE TO SD CARD", E_DIM);
+            return;
+        }
+    } else {
+        // description, wrapped
+        const char* d = ENGINES[browseCat].desc;
+        char line[40]; int ly = 33, li = 0;
+        for (const char* q = d;; q++) {
+            if (*q == ' ' || !*q) {
+                const char* ws = q; while (ws > d && ws[-1] != ' ') ws--;
+                int wl = (int)(q - ws);
+                if (li + wl + 1 > 37) { line[li] = 0; g_tiny(99, ly, line, E_DIM); ly += 7; li = 0; }
+                if (li) line[li++] = ' ';
+                memcpy(line + li, ws, wl); li += wl;
+                if (!*q) break;
+            }
+        }
+        line[li] = 0; g_tiny(99, ly, line, E_DIM);
+    }
+    int top = browseCat == CAT_SD ? 34 : 56, rows = (176 - top) / 13;
+    if (browseScroll > n - rows) browseScroll = n - rows > 0 ? n - rows : 0;
+    for (int i = 0; i < rows && browseScroll + i < n; i++) {
+        int k = browseScroll + i, y = top + i * 13;
+        const char* nm = browseCat == CAT_SD ? sdNames[k] : ENGINES[browseCat].presets[k].name;
+        int cur = song.ch[selCh].synth && !strcmp(curPlug()->name, nm);
+        g_fill(98, y, 154, 12, cur ? g_shade(E_ACC, -120) : (i & 1 ? E_PANEL : E_PANEL2));
+        g_text(102, y + 2, nm, cur ? E_ACC : E_TXT);
+    }
+    if (n > rows) {
+        btn(98, 178, 75, 11, "UP", 0, E_ACC);
+        btn(176, 178, 75, 11, "DOWN", 0, E_ACC);
+    }
+}
+
+static void loadFromBrowser(int k) {
+    char b[40];
+    if (browseCat == CAT_SD) {
+        static u8 file[FDP_SIZE];
+        Plugin P; s8 w[256];
+        int sz = plat_read_plugin(sdNames[k], file, sizeof file);
+        if (sz < 0 || plug_from_file(file, sz, &P, w) < 0) { ui_toast("Not a valid plugin file"); return; }
+        synth_set(selCh, &P, w);
+    } else synth_load(selCh, browseCat, k);
+    strncpy(song.ch[selCh].name, curPlug()->name, 11);
+    song.ch[selCh].name[11] = 0;
+    synBrowse = 0; synPage = 0;
+    preview(selCh, 60);
+    sprintf(b, "%s: %s", ENGINES[curPlug()->engine].name, curPlug()->name);
+    ui_toast(b);
+}
+
+static void browserDown(int x, int y) {
+    if (y < 28) { if (x >= 226 && song.ch[selCh].synth) synBrowse = 0; return; }
+    if (x < 95) {
+        int c = (y - 30) / 27 + 1;
+        if (c >= 1 && c <= CAT_SD) { browseCat = c; browseScroll = 0; if (c == CAT_SD) scanSD(); }
+        return;
+    }
+    int n = catCount(browseCat), top = browseCat == CAT_SD ? 34 : 56, rows = (176 - top) / 13;
+    if (y >= 178) {
+        if (x < 175) browseScroll = browseScroll > 0 ? browseScroll - rows + 1 : 0;
+        else browseScroll += rows - 1;
+        if (browseScroll < 0) browseScroll = 0;
+        return;
+    }
+    int i = (y - top) / 13;
+    if (y >= top && i < rows && browseScroll + i < n) loadFromBrowser(browseScroll + i);
+}
+
+// ------------------------------------------------------------------ header + menu
+static int pageCount(void) { int e = curPlug()->engine; return e == ENG_ELIXIR ? 3 : ENGINES[e].npages; }
+
+static void drawPlugHeader(void) {
+    int e = curPlug()->engine;
+    u16 c = engCol(e);
+    g_vgrad(0, 14, SW, 14, COL8(0x36, 0x2f, 0x4e), COL8(0x24, 0x1f, 0x34));
+    engIcon(e, 2, 16, 1);
+    g_text(15, 17, ENGINES[e].name, c);
+    arrowBtn(56, 16, 10, 10, -1);
+    g_fill(67, 16, 96, 10, E_SCR);
+    g_textc(67, 17, 96, curPlug()->name, E_TXT);
+    arrowBtn(164, 16, 10, 10, 1);
+    int np = pageCount();
+    static const char* EL[3] = {"OSC", "MOD", "DRAW"};
+    for (int i = 0; i < np; i++) {
+        int pw = 54 / np, x = 177 + i * pw;
+        char b[6]; sprintf(b, "%d", i + 1);
+        btn(x, 16, pw - 1, 10, e == ENG_ELIXIR ? EL[i] : b, synPage == i, c);
+    }
+    btn(233, 16, 21, 10, "MENU", menuOpen, c);
+}
+
+static const char* MENU[4] = {"BROWSE PLUGINS", "SAVE TO SD CARD", "RESET TO PRESET", "BACK TO SAMPLER"};
+static void drawMenu(void) {
+    g_fill(146, 28, 108, 4 * 15 + 4, COL8(0x0e, 0x0c, 0x14));
+    g_rect(146, 28, 108, 4 * 15 + 4, E_LINE);
+    for (int i = 0; i < 4; i++) {
+        g_fill(148, 30 + i * 15, 104, 14, E_PANEL2);
+        g_tiny(153, 35 + i * 15, MENU[i], i == 3 ? COL8(0xe0, 0x9a, 0xb0) : E_TXT);
+    }
+}
+
+static void savePlugin(void) {
+    if (!plat_has_storage()) { ui_toast("No SD card found"); return; }
+    static u8 file[FDP_SIZE];
+    Plugin P = *curPlug();
+    if (!P.author[0] || !strcmp(P.author, "FL DS")) strcpy(P.author, "Me");
+    int sz = plug_to_file(&P, song.wave[selCh], file);
+    char fn[24]; int j = 0;
+    for (int i = 0; P.name[i] && j < 14; i++) {
+        char ch = P.name[i];
+        if ((ch >= 'a' && ch <= 'z') || (ch >= 'A' && ch <= 'Z') || (ch >= '0' && ch <= '9')) fn[j++] = ch;
+        else if (ch == ' ' && j) fn[j++] = '_';
+    }
+    if (!j) { strcpy(fn, "plugin"); j = 6; }
+    strcpy(fn + j, ".fdp");
+    char b[40];
+    if (plat_write_plugin(fn, file, sz) == 0) { sprintf(b, "Saved %s", fn); sdCount = -1; }
+    else strcpy(b, "Couldn't save to SD");
+    ui_toast(b);
+}
+
+static void menuPick(int i) {
+    menuOpen = 0;
+    if (i == 0) { synBrowse = 1; browseCat = curPlug()->engine; browseScroll = 0; }
+    else if (i == 1) savePlugin();
+    else if (i == 2) {
+        const Engine* E = &ENGINES[curPlug()->engine];
+        for (int k = 0; k < E->npresets; k++)
+            if (!strcmp(E->presets[k].name, curPlug()->name)) { synth_load(selCh, curPlug()->engine, k); preview(selCh, 60); ui_toast("Reset"); return; }
+        synth_load(selCh, curPlug()->engine, 0);
+    } else {
+        synth_unload(selCh);
+        strcpy(song.ch[selCh].name, INSTS[song.ch[selCh].inst].name);
+        ui_toast("Back to the sampler");
+    }
+}
+
+static void drawSynth(void) {
+    if (!song.ch[selCh].synth || synBrowse) { drawBrowser(); return; }
+    g_fill(0, 14, SW, SH - 14, E_BG);
+    drawPlugHeader();
+    if (synPage >= pageCount()) synPage = 0;
+    if (curPlug()->engine == ENG_ELIXIR) drawElixir(); else drawGeneric(curPlug()->engine);
+    if (menuOpen) drawMenu();
     if (synth_busy) { g_fill(88, 96, 80, 16, E_SCR); g_rect(88, 96, 80, 16, E_ACC); g_textc(88, 100, 80, "Rendering", E_ACC); }
 }
 
 static void synthCommit(void) {
-    if (memcmp(&synBefore, &song.patch[selCh], sizeof(Patch))) {
+    if (memcmp(&synBefore, curPlug(), sizeof(Plugin)) || memcmp(waveBefore, song.wave[selCh], 256)) {
         synth_render(selCh);
         preview(selCh, 60);
     }
 }
 
+static void cyclePreset(int d) {
+    const Engine* E = &ENGINES[curPlug()->engine];
+    int cur = -1;
+    for (int k = 0; k < E->npresets; k++) if (!strcmp(E->presets[k].name, curPlug()->name)) cur = k;
+    cur = cur < 0 ? 0 : (cur + d + E->npresets) % E->npresets;
+    synth_load(selCh, curPlug()->engine, cur);
+    strncpy(song.ch[selCh].name, curPlug()->name, 11);
+    preview(selCh, 60);
+}
+
+static void drawWaveAt(int x, int y) {
+    int i = clampi((x - 4) * 256 / 248, 0, 255), v = clampi((95 - y) * 127 / 54, -127, 127);
+    s8* w = song.wave[selCh];
+    if (drawLastI >= 0) {
+        int a = drawLastI, b = i, va = drawLastV, vb = v;
+        if (a > b) { int t = a; a = b; b = t; t = va; va = vb; vb = t; }
+        for (int k = a; k <= b; k++) w[k] = b == a ? vb : va + (vb - va) * (k - a) / (b - a);
+    } else w[i] = v;
+    drawLastI = i; drawLastV = v;
+}
+
 static void synthDown(int x, int y) {
     drag = D_SKIP;
-    if (!song.ch[selCh].synth) {
-        if (y >= 110 && y < 164) {
-            int i = clampi((x - 8) / 81, 0, 2) + clampi((y - 110) / 18, 0, 2) * 3;
-            strcpy(song.ch[selCh].name, "Elixir");
-            synth_load(selCh, i);
-            preview(selCh, 60);
-            char b[32]; sprintf(b, "Elixir: %s", PRESETS[i].name); ui_toast(b);
-        }
+    if (!song.ch[selCh].synth || synBrowse) { browserDown(x, y); return; }
+    synBefore = *curPlug();
+    memcpy(waveBefore, song.wave[selCh], 256);
+    if (menuOpen) {
+        if (x >= 146 && y >= 28 && y < 92) menuPick(clampi((y - 30) / 15, 0, 3));
+        else menuOpen = 0;
         return;
     }
-    Patch* P = &song.patch[selCh];
-    synBefore = *P;
+    int e = curPlug()->engine;
     if (y < 28) {
-        int cur = 0;
-        for (int i = 0; i < NPRESET; i++) if (!strcmp(PRESETS[i].name, P->name)) cur = i;
-        if (in(x, y, 54, 14, 14, 14)) { synth_load(selCh, (cur + NPRESET - 1) % NPRESET); preview(selCh, 60); }
-        else if (in(x, y, 67, 14, 110, 14)) { synth_load(selCh, (cur + 1) % NPRESET); preview(selCh, 60); }
-        else if (x >= 180 && x < 254) synPage = (x - 180) / 37 > 0;
+        if (in(x, y, 54, 14, 14, 14)) cyclePreset(-1);
+        else if (in(x, y, 67, 14, 109, 14)) cyclePreset(1);
+        else if (x >= 177 && x < 231) synPage = clampi((x - 177) / (54 / pageCount()), 0, pageCount() - 1);
+        else if (x >= 233) menuOpen = 1;
+        return;
+    }
+    if (e != ENG_ELIXIR) {
+        layoutGeneric(e, synPage);
+        const Engine* E = &ENGINES[e];
+        if (gRows < 2 && y >= 145) { int k = keyAt(x, y, 5, 145, 246, 44); if (k >= 0) preview(selCh, k); return; }
+        for (int s = 0; s < gNS; s++) {
+            int dx = x - gSlots[s].x, dy = y - gSlots[s].y;
+            if (dx * dx + dy * dy > 15 * 15) continue;
+            const Param* P = &E->params[gSlots[s].param];
+            u8* f = curPlug()->p + P->off;
+            if (P->fmt == F_CHOICE) { *f = *f >= P->mx ? P->mn : *f + 1; synthCommit(); }
+            else { knobDrag(f, P->mn, P->mx, x, y); synCtl = 1000 + s; }
+            return;
+        }
+        if (y < 74) preview(selCh, 60);   // tap the scope to hear it
+        return;
+    }
+    ElixirP* P = curEl();
+    if (synPage == 2) {
+        if (in(x, y, 4, 39, 248, 112)) { drawing = 1; drawLastI = -1; drawWaveAt(x, y); return; }
+        if (y >= 154 && y < 171) {
+            int b = clampi((x - 2) / 51, 0, 4);
+            if (b < 4) wave_preset(song.wave[selCh], b == 3 ? 3 : b);
+            else {
+                s8* w = song.wave[selCh]; s8 t[256];
+                for (int k = 0; k < 2; k++) {
+                    for (int i = 0; i < 256; i++) t[i] = (w[(i + 255) & 255] + 2 * w[i] + w[(i + 1) & 255]) / 4;
+                    memcpy(w, t, 256);
+                }
+            }
+            if (P->aTable < NWT && !(P->bOn && P->bTable >= NWT)) P->aTable = NWT;
+            synthCommit();
+            return;
+        }
+        if (y >= 174) {
+            if (x < 85) P->aTable = P->aTable >= NWT ? 0 : NWT;
+            else if (x < 170) { if (P->bOn && P->bTable >= NWT) P->bTable = 0; else { P->bOn = 1; P->bTable = NWT; } }
+            else { preview(selCh, 60); return; }
+            synthCommit();
+        }
         return;
     }
     if (synPage == 0 && in(x, y, 4, 166, 90, 22)) { preview(selCh, 60); return; }
     if (synPage == 1 && in(x, y, 192, 159, 59, 13)) { preview(selCh, 60); return; }
-    if (synPage == 1 && in(x, y, 192, 175, 59, 13)) {
-        synth_unload(selCh);
-        strcpy(song.ch[selCh].name, INSTS[song.ch[selCh].inst].name);
-        ui_toast("Back to the sampler");
-        return;
-    }
     int best = -1, bd = 1 << 30;
     for (int i = 0; i < NCTL; i++) {
         const Ctl* c = &CTL[i];
@@ -1080,7 +1462,18 @@ static void synthDown(int x, int y) {
     synthCommit();
 }
 
+static void synthMove(int x, int y) {
+    if (drawing && song.ch[selCh].synth && curPlug()->engine == ENG_ELIXIR && synPage == 2 && in(x, y, 0, 36, 256, 120))
+        drawWaveAt(x, clampi(y, 39, 150));
+}
+
 static void synthUp(void) {
+    if (drawing) {
+        drawing = 0;
+        ElixirP* P = curEl();
+        if (P->aTable < NWT && !(P->bOn && P->bTable >= NWT)) { P->aTable = NWT; ui_toast("OSC A now plays your drawing"); }
+        synthCommit();
+    }
     if (synCtl >= 0) { synCtl = -1; synthCommit(); }
 }
 
@@ -1105,7 +1498,7 @@ static void drawSplash(u16* top, u16* bot) {
     g_tinyc(0, 116, SW, "L / R  SWITCH VIEW", C_TXT);
     g_tinyc(0, 126, SW, "X / Y  NEXT / PREV PATTERN", C_TXT);
     g_tinyc(0, 136, SW, "A  PREVIEW CHANNEL", C_TXT);
-    g_tinyc(0, 150, SW, "NEW: ELIXIR WAVETABLE SYNTH - SYNTH TAB", COL8(0x7c, 0xf2, 0x9a));
+    g_tinyc(0, 150, SW, "NEW: 5 SYNTH PLUGINS - SEE THE SYNTH TAB", COL8(0x7c, 0xf2, 0x9a));
     g_tinyc(0, 178, SW, "FAN-MADE HOMEBREW - NOT AFFILIATED WITH IMAGE-LINE", C_DIM);
 }
 
@@ -1168,8 +1561,8 @@ void ui_update(int down, int held, int rep, int touching, int tx, int ty) {
     } else if (tab == T_SYNTH) {
         if (rep & K_UP) selCh = (selCh + NCH - 1) % NCH;
         if (rep & K_DOWN) selCh = (selCh + 1) % NCH;
-        if (rep & K_LEFT) synPage = 0;
-        if (rep & K_RIGHT) synPage = 1;
+        if (rep & K_LEFT) synPage = synPage > 0 ? synPage - 1 : 0;
+        if (rep & K_RIGHT) synPage = synPage + 1 < pageCount() ? synPage + 1 : synPage;
     } else {
         if (rep & K_LEFT) plScroll = 0;
         if (rep & K_RIGHT) plScroll = 16;
@@ -1211,6 +1604,7 @@ void ui_update(int down, int held, int rep, int touching, int tx, int ty) {
         else if (tab == T_PIANO) pianoMove(tx, ty);
         else if (tab == T_MIXER) mixerMove(tx, ty);
         else if (tab == T_SONG) songMove(tx, ty);
+        else synthMove(tx, ty);
     } else if (!touching && wasTouching) {
         if (tab == T_PIANO) pianoUp();
         if (tab == T_SYNTH) synthUp();

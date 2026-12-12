@@ -83,7 +83,7 @@ void song_new(void) {
         song.patName[p][3] = ' '; song.patName[p][4] = '1' + p; song.patName[p][5] = 0;
     }
     memset(song.pl, -1, sizeof song.pl);
-    for (int c = 0; c < NCH; c++) song.patch[c] = PRESETS[0];
+    for (int c = 0; c < NCH; c++) { song.plug[c] = ENGINES[ENG_ELIXIR].presets[0]; wave_preset(song.wave[c], 1); }
     tr.pat = 0; tr.startBar = 0;
 }
 
@@ -147,7 +147,7 @@ void song_demo(void) {
     // the lead is played by Elixir, the wavetable synth plugin
     strcpy(song.ch[7].name, "Elixir");
     song.ch[7].vol = 74;
-    synth_load(7, 1);
+    synth_load(7, ENG_ELIXIR, 1);
     tr.songMode = 1;
 }
 

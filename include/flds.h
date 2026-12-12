@@ -48,19 +48,53 @@ extern const Inst INSTS[NINST];
 extern const s16 WAVETABLES[NWT][16][256];
 extern const char* const WT_NAMES[NWT];
 
-// Elixir: wavetable synth plugin (all fields 0..127 unless noted)
+// ------------------------------------------------------------------ plugins
+// A plugin is an instrument engine plus a block of byte-sized parameters.
+// Everything is u8/char so .fdp plugin files are identical on DS, PC and web.
+enum { ENG_NONE, ENG_ELIXIR, ENG_TRIO, ENG_FERRUM, ENG_TWANG, ENG_THUMP, NENG };
+#define NPARAM 44
 typedef struct {
+    u8 engine, version;
     char name[14];
-    u8 aTable, aPos, aLevel, aSemi, aUni, aDet;          // semi: 24 = 0; uni 1..5; det 0..4
+    char author[16];
+    u8 p[NPARAM];
+} Plugin;                                   // 76 bytes
+
+// Elixir (wavetable) parameter layout inside Plugin.p
+typedef struct {
+    u8 aTable, aPos, aLevel, aSemi, aUni, aDet;          // table NWT = custom drawn wave
     u8 bOn, bTable, bPos, bLevel, bSemi, bUni, bDet;
     u8 sub, noise;
-    u8 fType, cutoff, res, fEnv, drive;                  // fType 0 LP 1 BP 2 HP; fEnv 64 = 0
+    u8 fType, cutoff, res, fEnv, drive;
     u8 atk, dec, sus, e2Atk, e2Dec;
-    u8 lfoShape, lfoRate, lfoDest, lfoAmt;               // shape 0-3; rate 0-7; dest 0 posA 1 posB 2 cutoff 3 pitch
-    u8 vol, pad[3];
-} Patch;
-#define NPRESET 9
-extern const Patch PRESETS[NPRESET];
+    u8 lfoShape, lfoRate, lfoDest, lfoAmt;
+    u8 vol;
+} ElixirP;
+typedef struct {
+    u8 s1, semi1, det1, lvl1, s2, semi2, det2, lvl2, s3, semi3, det3, lvl3;
+    u8 cutoff, res, fEnv, fDec, atk, dec, sus, vol;
+} TrioP;
+typedef struct { u8 cRatio, mRatio, mFine, index, idxDec, idxSus, feedback, tone, atk, dec, sus, vol; } FerrumP;
+typedef struct { u8 bright, decay, pick, body, drive, vol; } TwangP;
+typedef struct { u8 type, pitch, pEnv, pDec, decay, noise, tone, click, drive, vol; } ThumpP;
+
+// parameter metadata (drives the DS editors and the web Plugin Maker)
+enum { F_PCT, F_RAW, F_SEMI, F_BIP, F_HZ, F_CHOICE, F_UNI, F_LFOHZ, F_DET };
+typedef struct { u8 off, mn, mx, def, fmt, group; const char* label; const char* const* choices; } Param;
+typedef struct { const char* name; u8 page; } Group;
+typedef struct {
+    const char* name; const char* tag; const char* desc; u8 rgb[3];
+    const Param* params; u8 nparams;
+    const Group* groups; u8 ngroups, npages;
+    const Plugin* presets; u8 npresets;
+} Engine;
+extern const Engine ENGINES[NENG];
+
+#define FDP_SIZE (8 + (int)sizeof(Plugin) + 256)   // .fdp file: "FDPL" ver pad[3] Plugin wave[256]
+int  plug_to_file(const Plugin* P, const s8* wave, u8* out);
+int  plug_from_file(const u8* in, int size, Plugin* P, s8* wave);
+int  eng_render(const Plugin* P, const s8* wave, s16* out, int maxLen, u32* loopStart, u16* rate, u8* tonal);
+#define SYN_MAXLEN 41984
 
 typedef struct { u8 step, len, key, vel; } Note;
 typedef struct { u8 count; u8 pad[3]; Note n[MAXN]; } Clip;
@@ -74,9 +108,10 @@ typedef struct {
     char patName[NPAT][12];
     Clip pat[NPAT][NCH];
     s8 pl[NTRK][NBAR];      // playlist: pattern index or -1
-    Patch patch[NCH];       // Elixir settings per channel (used when ch.synth)
+    Plugin plug[NCH];       // plugin per channel (used when ch.synth)
+    s8 wave[NCH][256];      // custom drawn wavetable per channel
 } Song;
-#define SONG_VERSION 2
+#define SONG_VERSION 3
 
 typedef struct {
     volatile int playing, songMode;
@@ -110,10 +145,12 @@ void seq_killAll(void);
 void seq_frame(void);   // per-frame meter decay
 
 // synth.c
-void synth_render(int ch);          // re-render one channel's Elixir patch
-void synth_sync_all(void);          // render every synth channel (after load/new)
-void synth_load(int ch, int preset);
+void synth_render(int ch);          // re-render one channel's plugin
+void synth_sync_all(void);          // render every plugin channel (after load/new)
+void synth_load(int ch, int engine, int preset);
+void synth_set(int ch, const Plugin* P, const s8* wave);
 void synth_unload(int ch);
+void wave_preset(s8* w, int shape);
 const Inst* chan_inst(int ch);
 extern volatile int synth_busy;
 
@@ -127,6 +164,9 @@ void plat_clock_start(void);
 void plat_clock_stop(void);
 int  plat_save(int slot, const void* data, int size);
 int  plat_load(int slot, void* data, int size);
+int  plat_list_plugins(char names[][24], int max);              // *.fdp in /data/flds/plugins
+int  plat_read_plugin(const char* name, void* data, int max);   // returns bytes read or -1
+int  plat_write_plugin(const char* name, const void* data, int size);
 int  plat_has_storage(void);
 
 // gfx.c

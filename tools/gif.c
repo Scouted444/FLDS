@@ -3,6 +3,26 @@
 #include "flds.h"
 #include <stdio.h>
 
+
+#include <dirent.h>
+#include <sys/stat.h>
+#include <strings.h>
+static const char* SDDIR = "/tmp/flds_sd/plugins";
+int plat_list_plugins(char names[][24], int max) {
+    DIR* d = opendir(SDDIR); if (!d) return 0; int n = 0; struct dirent* e;
+    while ((e = readdir(d)) && n < max) { int l = strlen(e->d_name); if (l > 4 && l < 24 && !strcasecmp(e->d_name + l - 4, ".fdp")) strcpy(names[n++], e->d_name); }
+    closedir(d); return n;
+}
+int plat_read_plugin(const char* name, void* data, int max) {
+    char p[128]; snprintf(p, sizeof p, "%s/%s", SDDIR, name); FILE* f = fopen(p, "rb"); if (!f) return -1;
+    int n = fread(data, 1, max, f); fclose(f); return n;
+}
+int plat_write_plugin(const char* name, const void* data, int size) {
+    mkdir("/tmp/flds_sd", 0777); mkdir(SDDIR, 0777);
+    char p[128]; snprintf(p, sizeof p, "%s/%s", SDDIR, name); FILE* f = fopen(p, "wb"); if (!f) return -1;
+    fwrite(data, 1, size, f); fclose(f); return 0;
+}
+
 static u16 top[SW * SH], bot[SW * SH];
 static int nid;
 int plat_note_on(const Inst* a, int b, int c, int d) { (void)a; (void)b; (void)c; (void)d; return (nid++) & 15; }
@@ -50,7 +70,7 @@ static const Tap SCRIPT[] = {
     {610, 34 + 140 + 15, 6, 3},             // SYNTH tab
     {660, 16, 89, 16, -2},                  // sweep osc A wavetable position
     {700, 118, 172, 16, 2},                 // pull the filter cutoff down
-    {750, 220, 20, 3},                      // MOD page
+    {750, 203, 20, 3},                      // MOD page
     {790, 60, 172, 14, -2},                 // LFO amount
 };
 

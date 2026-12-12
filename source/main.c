@@ -4,7 +4,9 @@
 #include <fat.h>
 #include <stdio.h>
 #include <sys/stat.h>
+#include <dirent.h>
 #include "flds.h"
+#include <strings.h>
 
 static u16 backTop[SW * SH] __attribute__((aligned(32)));
 static u16 backBot[SW * SH] __attribute__((aligned(32)));
@@ -105,6 +107,50 @@ int plat_load(int slot, void* data, int size) {
     FILE* f = fopen(p, "rb");
     if (!f) return -1;
     int ok = fread(data, 1, size, f) == (size_t)size;
+    fclose(f);
+    return ok ? 0 : -1;
+}
+
+// ---- plugin files: /data/flds/plugins/*.fdp
+#define PLUGDIR "/data/flds/plugins"
+static int extFdp(const char* n) {
+    int l = strlen(n);
+    return l > 4 && (!strcmp(n + l - 4, ".fdp") || !strcmp(n + l - 4, ".FDP"));
+}
+int plat_list_plugins(char names[][24], int max) {
+    if (!fatOK) return 0;
+    DIR* d = opendir(PLUGDIR);
+    if (!d) return 0;
+    int n = 0;
+    struct dirent* e;
+    while ((e = readdir(d)) && n < max) {
+        if (!extFdp(e->d_name) || strlen(e->d_name) > 23) continue;
+        strcpy(names[n++], e->d_name);
+    }
+    closedir(d);
+    // alphabetical
+    for (int i = 1; i < n; i++)
+        for (int j = i; j > 0 && strcasecmp(names[j - 1], names[j]) > 0; j--) {
+            char t[24]; strcpy(t, names[j]); strcpy(names[j], names[j - 1]); strcpy(names[j - 1], t);
+        }
+    return n;
+}
+int plat_read_plugin(const char* name, void* data, int max) {
+    if (!fatOK) return -1;
+    char p[64]; snprintf(p, sizeof p, PLUGDIR "/%s", name);
+    FILE* f = fopen(p, "rb");
+    if (!f) return -1;
+    int n = fread(data, 1, max, f);
+    fclose(f);
+    return n;
+}
+int plat_write_plugin(const char* name, const void* data, int size) {
+    if (!fatOK) return -1;
+    mkdir("/data", 0777); mkdir("/data/flds", 0777); mkdir(PLUGDIR, 0777);
+    char p[64]; snprintf(p, sizeof p, PLUGDIR "/%s", name);
+    FILE* f = fopen(p, "wb");
+    if (!f) return -1;
+    int ok = fwrite(data, 1, size, f) == (size_t)size;
     fclose(f);
     return ok ? 0 : -1;
 }

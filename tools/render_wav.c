@@ -32,6 +32,9 @@ void plat_clock_stop(void) {}
 int plat_has_storage(void) { return 0; }
 int plat_save(int s, const void* d, int n) { (void)s; (void)d; (void)n; return -1; }
 int plat_load(int s, void* d, int n) { (void)s; (void)d; (void)n; return -1; }
+int plat_list_plugins(char n[][24], int m) { (void)n; (void)m; return 0; }
+int plat_read_plugin(const char* n, void* d, int m) { (void)n; (void)d; (void)m; return -1; }
+int plat_write_plugin(const char* n, const void* d, int s) { (void)n; (void)d; (void)s; return -1; }
 
 static void render(long n) {
     for (long i = 0; i < n && cur < total; i++, cur++) {

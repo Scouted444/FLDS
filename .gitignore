@@ -6,3 +6,6 @@ sim
 render
 *.ppm
 *.wav
+site/
+web/*.wasm
+.eng_node.js

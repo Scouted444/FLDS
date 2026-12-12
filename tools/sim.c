@@ -5,6 +5,26 @@
 #include <stdlib.h>
 #define RK 150
 
+
+#include <dirent.h>
+#include <sys/stat.h>
+#include <strings.h>
+static const char* SDDIR = "/tmp/flds_sd/plugins";
+int plat_list_plugins(char names[][24], int max) {
+    DIR* d = opendir(SDDIR); if (!d) return 0; int n = 0; struct dirent* e;
+    while ((e = readdir(d)) && n < max) { int l = strlen(e->d_name); if (l > 4 && l < 24 && !strcasecmp(e->d_name + l - 4, ".fdp")) strcpy(names[n++], e->d_name); }
+    closedir(d); return n;
+}
+int plat_read_plugin(const char* name, void* data, int max) {
+    char p[128]; snprintf(p, sizeof p, "%s/%s", SDDIR, name); FILE* f = fopen(p, "rb"); if (!f) return -1;
+    int n = fread(data, 1, max, f); fclose(f); return n;
+}
+int plat_write_plugin(const char* name, const void* data, int size) {
+    mkdir("/tmp/flds_sd", 0777); mkdir(SDDIR, 0777);
+    char p[128]; snprintf(p, sizeof p, "%s/%s", SDDIR, name); FILE* f = fopen(p, "wb"); if (!f) return -1;
+    fwrite(data, 1, size, f); fclose(f); return 0;
+}
+
 static u16 top[SW * SH], bot[SW * SH];
 static int nextId;
 int plat_note_on(const Inst* I, int key, int vol, int pan) { (void)I; (void)key; (void)vol; (void)pan; return (nextId++) & 15; }
@@ -88,21 +108,52 @@ int main(void) {
     tap(100, 160); tap(100, 160); song.bpm = 50; tap(140, 160); tap(140, 160);
     printf("save/load bpm=%d\n", song.bpm);
     printf("song size %d bytes\n", (int)sizeof(Song));
-    // Elixir screens
+    // plugin screens
     song_demo(); tr.pat = 6;
     tap(34 + 20, 5);                          // rack
     tap(50, 28 + 7 * 19 + 8);                 // select Elixir channel
     shot("shot_9_rack_elixir.ppm");
     tap(34 + 4 * 35 + 10, 5);                 // SYNTH tab
     shot("shot_10_elixir_osc.ppm");
-    // twist the filter cutoff knob down and release (re-render)
     ui_update(0, 0, 0, 1, 118, 172); ui_update(0, 0, 0, 1, 118, 190); ui_update(0, 0, 0, 0, 0, 0);
-    printf("cutoff now %d\n", song.patch[7].cutoff);
-    tap(220, 20);                             // MOD page
+    printf("cutoff now %d\n", ((ElixirP*)song.plug[7].p)->cutoff);
+    tap(200, 20);                             // MOD page
     shot("shot_11_elixir_mod.ppm");
-    tap(100, 20);                             // next preset
-    printf("preset now %s\n", song.patch[7].name);
-    ui_update(K_UP, 0, K_UP, 0, 0, 0); ui_update(0,0,0,0,0,0);  // channel 6 (sampler)
-    shot("shot_12_elixir_empty.ppm");
+    tap(222, 20);                             // DRAW page
+    // draw a zig-zag
+    for (int i = 0; i <= 40; i++) ui_update(0, 0, 0, 1, 6 + i * 6, 95 + ((i & 4) ? -40 : 30) + (i % 4) * 5);
+    ui_update(0, 0, 0, 0, 0, 0);
+    printf("aTable after draw = %d (custom=%d)\n", ((ElixirP*)song.plug[7].p)->aTable, NWT);
+    shot("shot_12_elixir_draw.ppm");
+    tap(240, 20);                             // MENU
+    shot("shot_13_menu.ppm");
+    tap(200, 30 + 15 + 5);                    // SAVE TO SD
+    // browser on a sampler channel (Pluck)
+    ui_update(K_UP, 0, K_UP, 0, 0, 0); ui_update(0, 0, 0, 0, 0, 0);
+    shot("shot_14_browser.ppm");
+    tap(40, 30 + 1 * 27 + 10);                // Trio category
+    shot("shot_15_browser_trio.ppm");
+    tap(150, 56 + 1 * 13 + 5);                // Fat Lead
+    shot("shot_16_trio.ppm");
+    tap(215, 20);                             // page 2
+    shot("shot_17_trio_p2.ppm");
+    // Ferrum, Twang, Thump on other channels
+    int engs[3] = {ENG_FERRUM, ENG_TWANG, ENG_THUMP}, chs[3] = {5, 4, 0};
+    const char* names[3] = {"shot_18_ferrum.ppm", "shot_19_twang.ppm", "shot_20_thump.ppm"};
+    for (int k = 0; k < 3; k++) {
+        tap(34 + 20, 5);
+        tap(50, 28 + chs[k] * 19 + 8);
+        tap(34 + 4 * 35 + 10, 5);
+        tap(40, 30 + (engs[k] - 1) * 27 + 10);
+        tap(150, 56 + 2 * 13 + 5);
+        shot(names[k]);
+    }
+    // My files (SD)
+    tap(240, 20); tap(200, 35);               // MENU > BROWSE
+    tap(40, 30 + 5 * 27 + 10);
+    shot("shot_21_myfiles.ppm");
+    printf("channels: ");
+    for (int c = 0; c < NCH; c++) printf("%s%s ", song.ch[c].name, song.ch[c].synth ? "*" : "");
+    printf("\n");
     return 0;
 }
