@@ -1,0 +1,442 @@
+[
+ {
+  "file": "Elixir_Init.fdp",
+  "engine": "Elixir",
+  "name": "Init",
+  "author": "FL DS",
+  "desc": "Built into FL DS",
+  "builtin": true
+ },
+ {
+  "file": "Elixir_Supersaw.fdp",
+  "engine": "Elixir",
+  "name": "Supersaw",
+  "author": "FL DS",
+  "desc": "Built into FL DS",
+  "builtin": true
+ },
+ {
+  "file": "Elixir_Glass_Pluck.fdp",
+  "engine": "Elixir",
+  "name": "Glass Pluck",
+  "author": "FL DS",
+  "desc": "Built into FL DS",
+  "builtin": true
+ },
+ {
+  "file": "Elixir_Growl_Bass.fdp",
+  "engine": "Elixir",
+  "name": "Growl Bass",
+  "author": "FL DS",
+  "desc": "Built into FL DS",
+  "builtin": true
+ },
+ {
+  "file": "Elixir_Wobble.fdp",
+  "engine": "Elixir",
+  "name": "Wobble",
+  "author": "FL DS",
+  "desc": "Built into FL DS",
+  "builtin": true
+ },
+ {
+  "file": "Elixir_Vowel_Pad.fdp",
+  "engine": "Elixir",
+  "name": "Vowel Pad",
+  "author": "FL DS",
+  "desc": "Built into FL DS",
+  "builtin": true
+ },
+ {
+  "file": "Elixir_Reese.fdp",
+  "engine": "Elixir",
+  "name": "Reese",
+  "author": "FL DS",
+  "desc": "Built into FL DS",
+  "builtin": true
+ },
+ {
+  "file": "Elixir_Digital_Keys.fdp",
+  "engine": "Elixir",
+  "name": "Digital Keys",
+  "author": "FL DS",
+  "desc": "Built into FL DS",
+  "builtin": true
+ },
+ {
+  "file": "Elixir_Chip_Lead.fdp",
+  "engine": "Elixir",
+  "name": "Chip Lead",
+  "author": "FL DS",
+  "desc": "Built into FL DS",
+  "builtin": true
+ },
+ {
+  "file": "Elixir_Hand_Drawn.fdp",
+  "engine": "Elixir",
+  "name": "Hand Drawn",
+  "author": "FL DS",
+  "desc": "Built into FL DS",
+  "builtin": true
+ },
+ {
+  "file": "Trio_Init.fdp",
+  "engine": "Trio",
+  "name": "Init",
+  "author": "FL DS",
+  "desc": "Built into FL DS",
+  "builtin": true
+ },
+ {
+  "file": "Trio_Fat_Lead.fdp",
+  "engine": "Trio",
+  "name": "Fat Lead",
+  "author": "FL DS",
+  "desc": "Built into FL DS",
+  "builtin": true
+ },
+ {
+  "file": "Trio_Analog_Bass.fdp",
+  "engine": "Trio",
+  "name": "Analog Bass",
+  "author": "FL DS",
+  "desc": "Built into FL DS",
+  "builtin": true
+ },
+ {
+  "file": "Trio_Brass.fdp",
+  "engine": "Trio",
+  "name": "Brass",
+  "author": "FL DS",
+  "desc": "Built into FL DS",
+  "builtin": true
+ },
+ {
+  "file": "Trio_Organ.fdp",
+  "engine": "Trio",
+  "name": "Organ",
+  "author": "FL DS",
+  "desc": "Built into FL DS",
+  "builtin": true
+ },
+ {
+  "file": "Trio_Square_Pluck.fdp",
+  "engine": "Trio",
+  "name": "Square Pluck",
+  "author": "FL DS",
+  "desc": "Built into FL DS",
+  "builtin": true
+ },
+ {
+  "file": "Trio_Soft_Pad.fdp",
+  "engine": "Trio",
+  "name": "Soft Pad",
+  "author": "FL DS",
+  "desc": "Built into FL DS",
+  "builtin": true
+ },
+ {
+  "file": "Ferrum_Init.fdp",
+  "engine": "Ferrum",
+  "name": "Init",
+  "author": "FL DS",
+  "desc": "Built into FL DS",
+  "builtin": true
+ },
+ {
+  "file": "Ferrum_E_Piano.fdp",
+  "engine": "Ferrum",
+  "name": "E. Piano",
+  "author": "FL DS",
+  "desc": "Built into FL DS",
+  "builtin": true
+ },
+ {
+  "file": "Ferrum_Bell.fdp",
+  "engine": "Ferrum",
+  "name": "Bell",
+  "author": "FL DS",
+  "desc": "Built into FL DS",
+  "builtin": true
+ },
+ {
+  "file": "Ferrum_FM_Bass.fdp",
+  "engine": "Ferrum",
+  "name": "FM Bass",
+  "author": "FL DS",
+  "desc": "Built into FL DS",
+  "builtin": true
+ },
+ {
+  "file": "Ferrum_Metal_Hit.fdp",
+  "engine": "Ferrum",
+  "name": "Metal Hit",
+  "author": "FL DS",
+  "desc": "Built into FL DS",
+  "builtin": true
+ },
+ {
+  "file": "Ferrum_Glass_Keys.fdp",
+  "engine": "Ferrum",
+  "name": "Glass Keys",
+  "author": "FL DS",
+  "desc": "Built into FL DS",
+  "builtin": true
+ },
+ {
+  "file": "Ferrum_Growl.fdp",
+  "engine": "Ferrum",
+  "name": "Growl",
+  "author": "FL DS",
+  "desc": "Built into FL DS",
+  "builtin": true
+ },
+ {
+  "file": "Twang_Nylon.fdp",
+  "engine": "Twang",
+  "name": "Nylon",
+  "author": "FL DS",
+  "desc": "Built into FL DS",
+  "builtin": true
+ },
+ {
+  "file": "Twang_Steel.fdp",
+  "engine": "Twang",
+  "name": "Steel",
+  "author": "FL DS",
+  "desc": "Built into FL DS",
+  "builtin": true
+ },
+ {
+  "file": "Twang_Harp.fdp",
+  "engine": "Twang",
+  "name": "Harp",
+  "author": "FL DS",
+  "desc": "Built into FL DS",
+  "builtin": true
+ },
+ {
+  "file": "Twang_Koto.fdp",
+  "engine": "Twang",
+  "name": "Koto",
+  "author": "FL DS",
+  "desc": "Built into FL DS",
+  "builtin": true
+ },
+ {
+  "file": "Twang_Muted.fdp",
+  "engine": "Twang",
+  "name": "Muted",
+  "author": "FL DS",
+  "desc": "Built into FL DS",
+  "builtin": true
+ },
+ {
+  "file": "Twang_Fuzz_Guitar.fdp",
+  "engine": "Twang",
+  "name": "Fuzz Guitar",
+  "author": "FL DS",
+  "desc": "Built into FL DS",
+  "builtin": true
+ },
+ {
+  "file": "Thump_808_Kick.fdp",
+  "engine": "Thump",
+  "name": "808 Kick",
+  "author": "FL DS",
+  "desc": "Built into FL DS",
+  "builtin": true
+ },
+ {
+  "file": "Thump_Punch_Kick.fdp",
+  "engine": "Thump",
+  "name": "Punch Kick",
+  "author": "FL DS",
+  "desc": "Built into FL DS",
+  "builtin": true
+ },
+ {
+  "file": "Thump_Snare.fdp",
+  "engine": "Thump",
+  "name": "Snare",
+  "author": "FL DS",
+  "desc": "Built into FL DS",
+  "builtin": true
+ },
+ {
+  "file": "Thump_Tom.fdp",
+  "engine": "Thump",
+  "name": "Tom",
+  "author": "FL DS",
+  "desc": "Built into FL DS",
+  "builtin": true
+ },
+ {
+  "file": "Thump_Hat.fdp",
+  "engine": "Thump",
+  "name": "Hat",
+  "author": "FL DS",
+  "desc": "Built into FL DS",
+  "builtin": true
+ },
+ {
+  "file": "Thump_Open_Hat.fdp",
+  "engine": "Thump",
+  "name": "Open Hat",
+  "author": "FL DS",
+  "desc": "Built into FL DS",
+  "builtin": true
+ },
+ {
+  "file": "Thump_Clap.fdp",
+  "engine": "Thump",
+  "name": "Clap",
+  "author": "FL DS",
+  "desc": "Built into FL DS",
+  "builtin": true
+ },
+ {
+  "file": "Thump_Laser_Zap.fdp",
+  "engine": "Thump",
+  "name": "Laser Zap",
+  "author": "FL DS",
+  "desc": "Built into FL DS",
+  "builtin": true
+ },
+ {
+  "file": "Elixir_Neon_Arp.fdp",
+  "engine": "Elixir",
+  "name": "Neon Arp",
+  "author": "FL DS",
+  "desc": "Bright, bouncy arpeggio pluck",
+  "builtin": false
+ },
+ {
+  "file": "Elixir_Formant_Wob.fdp",
+  "engine": "Elixir",
+  "name": "Formant Wob",
+  "author": "FL DS",
+  "desc": "Talking wobble bass",
+  "builtin": false
+ },
+ {
+  "file": "Elixir_Fold_Lead.fdp",
+  "engine": "Elixir",
+  "name": "Fold Lead",
+  "author": "FL DS",
+  "desc": "Gritty wave-folded lead with vibrato",
+  "builtin": false
+ },
+ {
+  "file": "Elixir_Squiggle_Bass.fdp",
+  "engine": "Elixir",
+  "name": "Squiggle Bass",
+  "author": "FL DS",
+  "desc": "Bass built from a hand-drawn wavetable",
+  "builtin": false
+ },
+ {
+  "file": "Elixir_Dream_Pad.fdp",
+  "engine": "Elixir",
+  "name": "Dream Pad",
+  "author": "FL DS",
+  "desc": "Slow, shimmering pad",
+  "builtin": false
+ },
+ {
+  "file": "Trio_Pulse_Pad.fdp",
+  "engine": "Trio",
+  "name": "Pulse Pad",
+  "author": "FL DS",
+  "desc": "Warm detuned pulse pad",
+  "builtin": false
+ },
+ {
+  "file": "Trio_Acid_Line.fdp",
+  "engine": "Trio",
+  "name": "Acid Line",
+  "author": "FL DS",
+  "desc": "Squelchy resonant bass line",
+  "builtin": false
+ },
+ {
+  "file": "Trio_Hoover.fdp",
+  "engine": "Trio",
+  "name": "Hoover",
+  "author": "FL DS",
+  "desc": "Wide, detuned rave lead",
+  "builtin": false
+ },
+ {
+  "file": "Ferrum_Tubular_Bell.fdp",
+  "engine": "Ferrum",
+  "name": "Tubular Bell",
+  "author": "FL DS",
+  "desc": "Long, ringing tubular bell",
+  "builtin": false
+ },
+ {
+  "file": "Ferrum_Wood_Block.fdp",
+  "engine": "Ferrum",
+  "name": "Wood Block",
+  "author": "FL DS",
+  "desc": "Short percussive knock",
+  "builtin": false
+ },
+ {
+  "file": "Ferrum_Rhodesish.fdp",
+  "engine": "Ferrum",
+  "name": "Rhodes-ish",
+  "author": "FL DS",
+  "desc": "Soft electric-piano keys",
+  "builtin": false
+ },
+ {
+  "file": "Twang_Banjo.fdp",
+  "engine": "Twang",
+  "name": "Banjo",
+  "author": "FL DS",
+  "desc": "Bright, snappy banjo pluck",
+  "builtin": false
+ },
+ {
+  "file": "Twang_Bass_Pluck.fdp",
+  "engine": "Twang",
+  "name": "Bass Pluck",
+  "author": "FL DS",
+  "desc": "Round plucked bass (play it low)",
+  "builtin": false
+ },
+ {
+  "file": "Thump_Trap_Kick.fdp",
+  "engine": "Thump",
+  "name": "Trap Kick",
+  "author": "FL DS",
+  "desc": "Long booming 808-style kick",
+  "builtin": false
+ },
+ {
+  "file": "Thump_Rim_Shot.fdp",
+  "engine": "Thump",
+  "name": "Rim Shot",
+  "author": "FL DS",
+  "desc": "Tight, clicky rim",
+  "builtin": false
+ },
+ {
+  "file": "Thump_Tight_Snare.fdp",
+  "engine": "Thump",
+  "name": "Tight Snare",
+  "author": "FL DS",
+  "desc": "Short punchy snare",
+  "builtin": false
+ },
+ {
+  "file": "Thump_Shaker.fdp",
+  "engine": "Thump",
+  "name": "Shaker",
+  "author": "FL DS",
+  "desc": "Short bright shaker",
+  "builtin": false
+ }
+]

@@ -1,0 +1,544 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>FL DS Plugins: Maker & Store</title>
+<meta name="description" content="Make, preview and download synth plugins for FL DS, the pocket loop studio for the Nintendo DS.">
+<style>
+:root {
+  --bg: #17151f; --bg2: #1f1c2b; --panel: #29243a; --panel2: #332d48; --line: #453d62;
+  --txt: #e6e1f4; --dim: #958dae; --acc: #7cf29a; --org: #ff9e32; --scr: #100e18;
+  --eng: #7cf29a;
+}
+* { box-sizing: border-box; }
+html, body { margin: 0; background: var(--bg); color: var(--txt); font: 14px/1.45 ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
+a { color: var(--acc); }
+header { display: flex; align-items: center; gap: 14px; padding: 14px 22px; background: linear-gradient(#2c2840, #1d1a29); border-bottom: 1px solid var(--line); position: sticky; top: 0; z-index: 5; }
+.logo { width: 34px; height: 34px; border-radius: 8px; background: linear-gradient(#ffbe46, #f06414); display: flex; align-items: flex-end; justify-content: center; gap: 2px; padding-bottom: 6px; flex: none; }
+.logo i { display: block; width: 4px; background: #fff; border-radius: 1px; }
+header h1 { margin: 0; font-size: 18px; letter-spacing: .3px; }
+header h1 b { color: var(--org); }
+header .sub { color: var(--dim); font-size: 12px; }
+nav { margin-left: auto; display: flex; gap: 6px; }
+nav button { background: var(--panel); color: var(--txt); border: 1px solid var(--line); padding: 8px 16px; border-radius: 8px; font-weight: 600; cursor: pointer; }
+nav button.on { background: var(--acc); color: #12301c; border-color: var(--acc); }
+main { max-width: 1180px; margin: 0 auto; padding: 20px; }
+.hidden { display: none !important; }
+.card { background: var(--panel); border: 1px solid var(--line); border-radius: 12px; }
+.row { display: flex; gap: 14px; flex-wrap: wrap; }
+h2 { font-size: 15px; margin: 0 0 10px; }
+.muted { color: var(--dim); }
+button.btn { background: var(--panel2); color: var(--txt); border: 1px solid var(--line); padding: 7px 12px; border-radius: 8px; cursor: pointer; font-weight: 600; }
+button.btn:hover { border-color: var(--eng); }
+button.primary { background: var(--eng); color: #111; border-color: var(--eng); }
+input[type=text], select { background: var(--scr); color: var(--txt); border: 1px solid var(--line); border-radius: 7px; padding: 7px 9px; font: inherit; }
+
+/* engines */
+.engines { display: grid; grid-template-columns: repeat(5, 1fr); gap: 10px; margin-bottom: 16px; }
+.eng { padding: 12px; cursor: pointer; border: 2px solid var(--line); border-radius: 12px; background: var(--panel); transition: transform .1s; }
+.eng:hover { transform: translateY(-2px); }
+.eng.on { border-color: var(--c); background: color-mix(in srgb, var(--c) 14%, var(--panel)); }
+.eng .t { font-weight: 700; color: var(--c); font-size: 16px; }
+.eng .g { font-size: 11px; letter-spacing: 1px; color: var(--dim); }
+.eng .d { font-size: 12px; color: var(--dim); margin-top: 6px; }
+
+/* maker */
+.maker { display: grid; grid-template-columns: 1fr 330px; gap: 16px; }
+.top { padding: 14px; display: flex; gap: 10px; align-items: end; flex-wrap: wrap; }
+.top label { display: grid; gap: 4px; font-size: 11px; color: var(--dim); text-transform: uppercase; letter-spacing: .6px; }
+.groups { display: grid; grid-template-columns: repeat(auto-fill, minmax(250px, 1fr)); gap: 12px; margin-top: 14px; }
+.grp { padding: 10px 12px 12px; }
+.grp h3 { margin: 0 0 8px; font-size: 11px; letter-spacing: 1px; color: var(--dim); }
+.knobs { display: flex; flex-wrap: wrap; gap: 10px 6px; }
+.k { width: 62px; text-align: center; user-select: none; touch-action: none; }
+.k canvas { width: 46px; height: 46px; cursor: ns-resize; display: block; margin: 0 auto; }
+.k .l { font-size: 10px; color: var(--dim); letter-spacing: .5px; }
+.k .v { font-size: 12px; font-variant-numeric: tabular-nums; }
+.k select { width: 62px; font-size: 11px; padding: 4px 2px; margin-top: 10px; }
+.side { display: grid; gap: 14px; align-content: start; }
+.side .card { padding: 12px; }
+canvas.scope { width: 100%; height: 110px; background: var(--scr); border-radius: 8px; display: block; }
+canvas.draw { width: 100%; height: 150px; background: var(--scr); border-radius: 8px; display: block; cursor: crosshair; touch-action: none; }
+.keys { position: relative; height: 120px; margin-top: 14px; user-select: none; touch-action: none; }
+.keys div { position: absolute; top: 0; border-radius: 0 0 6px 6px; cursor: pointer; }
+.keys .w { background: #ece8f5; border: 1px solid #9a93b0; height: 120px; z-index: 1; }
+.keys .b { background: #1b1826; height: 74px; z-index: 2; border: 1px solid #000; }
+.keys .w.down { background: var(--eng); } .keys .b.down { background: color-mix(in srgb, var(--eng) 70%, #000); }
+.keys span { position: absolute; bottom: 6px; left: 0; right: 0; text-align: center; font-size: 10px; color: #6c6580; }
+.toolbar { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 8px; }
+.hint { font-size: 12px; color: var(--dim); }
+.share { word-break: break-all; font-size: 11px; background: var(--scr); padding: 8px; border-radius: 6px; margin-top: 8px; }
+
+/* store */
+.storebar { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; margin-bottom: 14px; }
+.chip { border: 1px solid var(--line); background: var(--panel); color: var(--txt); padding: 6px 12px; border-radius: 99px; cursor: pointer; font-weight: 600; }
+.chip.on { background: var(--c, var(--acc)); color: #111; border-color: transparent; }
+.grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 12px; }
+.pl { padding: 12px; display: grid; gap: 6px; border-left: 4px solid var(--c); }
+.pl .n { font-weight: 700; font-size: 15px; }
+.pl .m { font-size: 11px; color: var(--c); letter-spacing: .8px; }
+.pl .d { font-size: 12px; color: var(--dim); min-height: 34px; }
+.pl .b { display: flex; gap: 6px; }
+.howto { padding: 16px; margin-top: 18px; display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; }
+.howto h3 { margin: 0 0 6px; font-size: 14px; }
+.howto p, .howto li { color: var(--dim); font-size: 13px; margin: 0; }
+code { background: var(--scr); padding: 1px 5px; border-radius: 4px; color: var(--acc); }
+footer { color: var(--dim); font-size: 12px; text-align: center; padding: 26px; }
+@media (max-width: 900px) { .maker { grid-template-columns: 1fr; } .engines { grid-template-columns: repeat(2, 1fr); } .howto { grid-template-columns: 1fr; } }
+</style>
+</head>
+<body>
+<header>
+  <div class="logo"><i style="height:9px"></i><i style="height:15px"></i><i style="height:11px"></i><i style="height:18px"></i></div>
+  <div>
+    <h1>FL <b>DS</b> Plugins</h1>
+    <div class="sub">Make, preview and download synth plugins for FL DS on the Nintendo DS</div>
+  </div>
+  <nav>
+    <button id="tabStore" class="on">Store</button>
+    <button id="tabMaker">Plugin Maker</button>
+  </nav>
+</header>
+
+<main>
+  <!-- ======================= STORE ======================= -->
+  <section id="store">
+    <div class="storebar">
+      <input type="text" id="search" placeholder="Search plugins..." style="min-width:220px">
+      <div id="chips" class="row" style="gap:6px"></div>
+      <span style="margin-left:auto"></span>
+      <a class="btn" href="plugins.zip" download style="text-decoration:none"><button class="btn primary">⬇ Download all (zip)</button></a>
+    </div>
+    <div id="grid" class="grid"></div>
+    <div class="card howto">
+      <div>
+        <h3>1. Get a plugin</h3>
+        <p>Press ▶ to hear it right here (it's the same synth code the DS runs), then ⬇ to download its <code>.fdp</code> file.</p>
+      </div>
+      <div>
+        <h3>2. Copy it to your SD card</h3>
+        <p>Put <code>.fdp</code> files in <code>/data/flds/plugins/</code> on the SD card your DS / flashcart / TWiLight Menu++ uses.</p>
+      </div>
+      <div>
+        <h3>3. Load it in FL DS</h3>
+        <p>Open the <b>SYNTH</b> tab, choose <b>My files</b> in the plugin browser, and tap your plugin.</p>
+      </div>
+    </div>
+    <div class="card howto" style="grid-template-columns:1fr">
+      <div>
+        <h3>Share your own</h3>
+        <p>Made something good in the <a href="#" id="toMaker">Plugin Maker</a> or saved one on your DS (MENU → SAVE TO SD CARD)? Open a pull request adding your <code>.fdp</code> to the <a href="https://github.com/Scouted444/FLDS/tree/main/plugins">plugins folder</a>, or attach it to an <a href="https://github.com/Scouted444/FLDS/issues/new?title=Plugin%20submission&labels=plugin">issue</a>, and it'll show up here.</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- ======================= MAKER ======================= -->
+  <section id="maker" class="hidden">
+    <div id="engines" class="engines"></div>
+    <div class="maker">
+      <div>
+        <div class="card top">
+          <label>Start from preset <select id="preset"></select></label>
+          <label>Name <input type="text" id="name" maxlength="13" size="14"></label>
+          <label>Author <input type="text" id="author" maxlength="15" size="14"></label>
+          <span style="flex:1"></span>
+          <button class="btn" id="randomize">🎲 Randomize</button>
+        </div>
+        <div id="groups" class="groups"></div>
+        <div class="card" style="padding:12px;margin-top:14px">
+          <h2>Play it <span class="hint">(click/touch, or use your keyboard: A W S E D F T G Y H U J K)</span></h2>
+          <div id="keys" class="keys"></div>
+        </div>
+      </div>
+      <div class="side">
+        <div class="card">
+          <h2 id="sndTitle">Sound</h2>
+          <canvas id="scope" class="scope" width="600" height="220"></canvas>
+          <div class="hint" id="sndInfo" style="margin-top:6px"></div>
+        </div>
+        <div class="card" id="drawCard">
+          <h2>Draw a wavetable <span class="hint">(oscillators set to <b>Custom</b>)</span></h2>
+          <canvas id="draw" class="draw" width="512" height="300"></canvas>
+          <div class="toolbar">
+            <button class="btn" data-w="0">Sine</button><button class="btn" data-w="1">Saw</button>
+            <button class="btn" data-w="2">Square</button><button class="btn" data-w="3">Tri</button>
+            <button class="btn" id="smooth">Smooth</button>
+          </div>
+        </div>
+        <div class="card">
+          <h2>Get it on your DS</h2>
+          <div class="toolbar">
+            <button class="btn primary" id="export">⬇ Download .fdp</button>
+            <label class="btn" style="display:inline-block">⬆ Open .fdp<input type="file" id="import" accept=".fdp" class="hidden"></label>
+            <button class="btn" id="shareBtn">🔗 Share link</button>
+          </div>
+          <div id="share" class="share hidden"></div>
+          <p class="hint">Copy the file to <code>/data/flds/plugins/</code> on your SD card, then load it from <b>SYNTH → My files</b>.</p>
+        </div>
+      </div>
+    </div>
+  </section>
+</main>
+<footer>FL DS is fan-made homebrew. Not affiliated with Image-Line or any synth maker. · <a href="https://github.com/Scouted444/FLDS">GitHub</a></footer>
+
+<script src="flds-engine.js"></script>
+<script>
+(async () => {
+const M = await FLDSEngine();
+const META = JSON.parse(M.UTF8ToString(M._api_meta()));
+const ENG = {}; META.engines.forEach(e => ENG[e.id] = e);
+const PSIZE = M._api_plugin_size(), FSIZE = M._api_file_size(), NP = META.nparam;
+const $ = s => document.querySelector(s);
+
+// ---------------------------------------------------------------- plugin state
+let plug = { engine: 1, name: 'Init', author: 'Me', p: new Uint8Array(NP) };
+let wave = new Int8Array(256);
+function setWavePreset(s) { M._api_wave_preset(s); wave = new Int8Array(M.HEAP8.slice(M._api_wave_buf(), M._api_wave_buf() + 256)); }
+setWavePreset(1);
+
+function writePlugin() {
+  const b = M._api_plugin_buf();
+  M.HEAPU8.fill(0, b, b + PSIZE);
+  M.HEAPU8[b] = plug.engine; M.HEAPU8[b + 1] = 1;
+  const enc = new TextEncoder();
+  M.HEAPU8.set(enc.encode(plug.name).slice(0, 13), b + 2);
+  M.HEAPU8.set(enc.encode(plug.author).slice(0, 15), b + 16);
+  M.HEAPU8.set(plug.p, b + 32);
+  M.HEAP8.set(wave, M._api_wave_buf());
+}
+function readPlugin() {
+  const b = M._api_plugin_buf(), dec = new TextDecoder();
+  const str = (o, n) => { const a = M.HEAPU8.slice(b + o, b + o + n); const z = a.indexOf(0); return dec.decode(z < 0 ? a : a.slice(0, z)); };
+  plug = { engine: M.HEAPU8[b], name: str(2, 14), author: str(16, 16), p: M.HEAPU8.slice(b + 32, b + 32 + NP) };
+  wave = new Int8Array(M.HEAP8.slice(M._api_wave_buf(), M._api_wave_buf() + 256));
+}
+function toFile() { writePlugin(); const n = M._api_to_file(); return M.HEAPU8.slice(M._api_file_buf(), M._api_file_buf() + n); }
+function fromFile(bytes) {
+  M.HEAPU8.set(bytes.slice(0, FSIZE), M._api_file_buf());
+  if (M._api_from_file(bytes.length) !== 0) return false;
+  readPlugin(); return true;
+}
+
+// ---------------------------------------------------------------- audio
+let ac, rendered = null;
+function render(p = plug, w = wave) {
+  const save = [plug, wave]; plug = p; wave = w; writePlugin(); plug = save[0]; wave = save[1];
+  const n = M._api_render(), o = M._api_out_buf() >> 1;
+  const pcm = M.HEAP16.slice(o, o + n);
+  return { pcm, rate: M._api_rate(), loop: M._api_loop(), tonal: M._api_tonal() };
+}
+function buffer(r) {
+  ac = ac || new (window.AudioContext || window.webkitAudioContext)();
+  if (r.buf) return r.buf;
+  const b = ac.createBuffer(1, r.pcm.length, r.rate), d = b.getChannelData(0);
+  for (let i = 0; i < r.pcm.length; i++) d[i] = r.pcm[i] / 32768;
+  return r.buf = b;
+}
+const voices = {};
+function noteOn(key, r = rendered, id = key) {
+  if (!r) return;
+  ac = ac || new (window.AudioContext || window.webkitAudioContext)();
+  if (ac.state === 'suspended') ac.resume();
+  noteOff(id, true);
+  const src = ac.createBufferSource(), g = ac.createGain();
+  src.buffer = buffer(r);
+  src.playbackRate.value = Math.pow(2, (key - 60) / 12);
+  if (r.loop) { src.loop = true; src.loopStart = r.loop / r.rate; src.loopEnd = r.pcm.length / r.rate; }
+  g.gain.value = 0.55;
+  src.connect(g).connect(ac.destination);
+  src.start();
+  voices[id] = { src, g, tonal: r.tonal };
+}
+function noteOff(id, force) {
+  const v = voices[id]; if (!v) return;
+  if (v.tonal || force) { v.g.gain.setTargetAtTime(0, ac.currentTime, 0.01); v.src.stop(ac.currentTime + 0.06); }
+  delete voices[id];
+}
+
+// ---------------------------------------------------------------- formatting
+const LFOR = [1, 2, 3, 4, 6, 8, 12, 16];
+function fmt(prm, v) {
+  switch (prm.fmt) {
+    case 2: return (v - 24 >= 0 ? '+' : '') + (v - 24);
+    case 3: { const x = Math.round((v - 64) * 100 / 64); return (x >= 0 ? '+' : '') + x; }
+    case 4: { const hz = Math.round(40 * Math.pow(2, v / 127 * 8.6)); return hz >= 1000 ? (hz / 1000).toFixed(1) + 'k' : hz + ''; }
+    case 5: return prm.choices[v];
+    case 6: return v + 'v';
+    case 7: return LFOR[v & 7] * 2 + 'Hz';
+    case 8: return (v - 4 >= 0 ? '+' : '') + (v - 4);
+    case 0: return prm.max === 127 ? Math.round(v * 100 / 127) + '' : v + '';
+    default: return v + '';
+  }
+}
+
+// ---------------------------------------------------------------- maker UI
+function drawKnob(cv, prm, v, col) {
+  const c = cv.getContext('2d'), W = cv.width, R = W / 2 - 6;
+  c.clearRect(0, 0, W, W);
+  const a0 = Math.PI * 0.75, a1 = Math.PI * 2.25, t = (v - prm.min) / Math.max(1, prm.max - prm.min);
+  c.lineCap = 'round'; c.lineWidth = 5;
+  c.strokeStyle = '#453d62'; c.beginPath(); c.arc(W / 2, W / 2, R, a0, a1); c.stroke();
+  c.strokeStyle = col; c.beginPath(); c.arc(W / 2, W / 2, R, a0, a0 + (a1 - a0) * t); c.stroke();
+  c.fillStyle = '#4a4363'; c.beginPath(); c.arc(W / 2, W / 2, R - 7, 0, 7); c.fill();
+  const a = a0 + (a1 - a0) * t;
+  c.strokeStyle = '#e6e1f4'; c.lineWidth = 3; c.beginPath();
+  c.moveTo(W / 2, W / 2); c.lineTo(W / 2 + Math.cos(a) * (R - 9), W / 2 + Math.sin(a) * (R - 9)); c.stroke();
+}
+let renderTimer;
+function changed() { clearTimeout(renderTimer); renderTimer = setTimeout(update, 40); }
+function update() {
+  rendered = render();
+  drawScope();
+  const e = ENG[plug.engine];
+  $('#sndInfo').textContent = `${(rendered.pcm.length / rendered.rate).toFixed(2)} s · ${rendered.loop ? 'sustain loop' : 'one-shot'} · ${rendered.rate} Hz, same engine as the DS`;
+  $('#sndTitle').textContent = `${e.name}: ${plug.name}`;
+}
+function buildEngineCards() {
+  const box = $('#engines'); box.innerHTML = '';
+  META.engines.forEach(e => {
+    const d = document.createElement('div');
+    d.className = 'eng' + (e.id === plug.engine ? ' on' : '');
+    d.style.setProperty('--c', e.color);
+    d.innerHTML = `<div class="t">${e.name}</div><div class="g">${e.tag}</div><div class="d">${e.desc}</div>`;
+    d.onclick = () => { loadPreset(e.id, 0); };
+    box.appendChild(d);
+  });
+}
+function loadPreset(engine, k) {
+  const e = ENG[engine], pr = e.presets[k];
+  plug = { engine, name: pr.name, author: plug.author || 'Me', p: Uint8Array.from(pr.p) };
+  if (engine === 1 && pr.name === 'Hand Drawn' && wave.every(x => x === 0)) setWavePreset(1);
+  buildAll();
+}
+function buildAll() {
+  const e = ENG[plug.engine];
+  document.documentElement.style.setProperty('--eng', e.color);
+  buildEngineCards();
+  const sel = $('#preset'); sel.innerHTML = '';
+  e.presets.forEach((pr, i) => { const o = document.createElement('option'); o.value = i; o.textContent = pr.name; sel.appendChild(o); });
+  const idx = e.presets.findIndex(pr => pr.name === plug.name); sel.value = idx < 0 ? '' : idx;
+  $('#name').value = plug.name; $('#author').value = plug.author;
+  $('#drawCard').classList.toggle('hidden', plug.engine !== 1);
+  const gbox = $('#groups'); gbox.innerHTML = '';
+  e.groups.forEach((g, gi) => {
+    const card = document.createElement('div'); card.className = 'card grp';
+    card.innerHTML = `<h3>${g.name}</h3><div class="knobs"></div>`;
+    const kb = card.querySelector('.knobs');
+    e.params.forEach(prm => {
+      if (prm.group !== gi) return;
+      const k = document.createElement('div'); k.className = 'k';
+      if (prm.fmt === 5) {
+        const s = document.createElement('select');
+        prm.choices.forEach((c, i) => { const o = document.createElement('option'); o.value = i; o.textContent = c; s.appendChild(o); });
+        s.value = plug.p[prm.off];
+        s.onchange = () => { plug.p[prm.off] = +s.value; changed(); if (prm.label === 'TABLE' && +s.value === META.nwt) $('#drawCard').scrollIntoView({ behavior: 'smooth', block: 'center' }); };
+        k.appendChild(s);
+        k.insertAdjacentHTML('beforeend', `<div class="l">${prm.label}</div>`);
+      } else {
+        const cv = document.createElement('canvas'); cv.width = cv.height = 92;
+        const val = document.createElement('div'); val.className = 'v';
+        k.appendChild(cv);
+        k.insertAdjacentHTML('beforeend', `<div class="l">${prm.label}</div>`);
+        k.appendChild(val);
+        const paint = () => { drawKnob(cv, prm, plug.p[prm.off], e.color); val.textContent = fmt(prm, plug.p[prm.off]); };
+        paint();
+        let y0, v0;
+        cv.onpointerdown = ev => { cv.setPointerCapture(ev.pointerId); y0 = ev.clientY; v0 = plug.p[prm.off]; };
+        cv.onpointermove = ev => {
+          if (y0 === undefined) return;
+          const v = Math.max(prm.min, Math.min(prm.max, Math.round(v0 + (y0 - ev.clientY) * (prm.max - prm.min) / 150)));
+          if (v !== plug.p[prm.off]) { plug.p[prm.off] = v; paint(); changed(); }
+        };
+        cv.onpointerup = () => { y0 = undefined; noteOn(60); setTimeout(() => noteOff(60), 400); };
+        cv.ondblclick = () => { plug.p[prm.off] = prm.def; paint(); changed(); };
+        cv.onwheel = ev => { ev.preventDefault(); plug.p[prm.off] = Math.max(prm.min, Math.min(prm.max, plug.p[prm.off] - Math.sign(ev.deltaY))); paint(); changed(); };
+      }
+      kb.appendChild(k);
+    });
+    gbox.appendChild(card);
+  });
+  drawWave();
+  update();
+}
+
+function drawScope() {
+  const cv = $('#scope'), c = cv.getContext('2d'), W = cv.width, H = cv.height, d = rendered.pcm;
+  const col = ENG[plug.engine].color;
+  c.fillStyle = '#100e18'; c.fillRect(0, 0, W, H);
+  c.strokeStyle = '#2a2540'; c.beginPath(); c.moveTo(0, H / 2); c.lineTo(W, H / 2); c.stroke();
+  for (let x = 0; x < W; x++) {
+    const a = Math.floor(x * d.length / W), b = Math.floor((x + 1) * d.length / W);
+    let mn = 0, mx = 0;
+    for (let i = a; i < b; i += 2) { if (d[i] < mn) mn = d[i]; if (d[i] > mx) mx = d[i]; }
+    c.fillStyle = rendered.loop && a >= rendered.loop ? col + '99' : col;
+    c.fillRect(x, H / 2 - mx / 32768 * H / 2, 1, (mx - mn) / 32768 * H / 2 + 1);
+  }
+  if (rendered.loop) {
+    const lx = rendered.loop / d.length * W;
+    c.fillStyle = '#fff'; c.fillRect(lx, 0, 2, H);
+    c.font = '20px sans-serif'; c.fillText('loop', lx + 6, 22);
+  }
+}
+
+// draw-a-wavetable
+function drawWave() {
+  const cv = $('#draw'), c = cv.getContext('2d'), W = cv.width, H = cv.height;
+  c.fillStyle = '#100e18'; c.fillRect(0, 0, W, H);
+  c.strokeStyle = '#2a2540'; c.beginPath(); c.moveTo(0, H / 2); c.lineTo(W, H / 2); c.stroke();
+  c.fillStyle = '#7cf29a33'; c.strokeStyle = '#7cf29a'; c.lineWidth = 3; c.beginPath();
+  for (let i = 0; i < 256; i++) { const x = i * W / 255, y = H / 2 - wave[i] / 127 * (H / 2 - 8); i ? c.lineTo(x, y) : c.moveTo(x, y); }
+  c.stroke();
+}
+{
+  const cv = $('#draw'); let last = null;
+  const at = ev => { const r = cv.getBoundingClientRect(); return [Math.max(0, Math.min(255, Math.round((ev.clientX - r.left) / r.width * 255))), Math.max(-127, Math.min(127, Math.round((r.height / 2 - (ev.clientY - r.top)) / (r.height / 2 - 4) * 127)))]; };
+  const paint = ev => {
+    const [i, v] = at(ev);
+    if (last) { const [a, va] = last; const lo = Math.min(a, i), hi = Math.max(a, i); for (let k = lo; k <= hi; k++) wave[k] = hi === lo ? v : Math.round(a < i ? va + (v - va) * (k - a) / (i - a) : v + (va - v) * (k - i) / (a - i)); }
+    else wave[i] = v;
+    last = [i, v]; drawWave();
+  };
+  cv.onpointerdown = ev => { cv.setPointerCapture(ev.pointerId); last = null; paint(ev); };
+  cv.onpointermove = ev => { if (ev.buttons) paint(ev); };
+  cv.onpointerup = () => {
+    last = null;
+    if (plug.engine === 1 && plug.p[0] < META.nwt && !(plug.p[6] && plug.p[7] >= META.nwt)) { plug.p[0] = META.nwt; buildAll(); }
+    else changed();
+    setTimeout(() => { noteOn(60); setTimeout(() => noteOff(60), 500); }, 60);
+  };
+  document.querySelectorAll('[data-w]').forEach(b => b.onclick = () => { setWavePreset(+b.dataset.w); drawWave(); changed(); });
+  $('#smooth').onclick = () => { for (let n = 0; n < 2; n++) { const t = Int8Array.from(wave); for (let i = 0; i < 256; i++) wave[i] = Math.round((t[(i + 255) & 255] + 2 * t[i] + t[(i + 1) & 255]) / 4); } drawWave(); changed(); };
+}
+
+// keyboard
+const KEYMAP = 'awsedftgyhujk'; let kbOct = 60;
+function buildKeys() {
+  const box = $('#keys'); box.innerHTML = '';
+  const WH = [0, 2, 4, 5, 7, 9, 11], N = 15, ww = 100 / N;
+  for (let i = 0; i < N; i++) {
+    const key = 48 + Math.floor(i / 7) * 12 + (i === 14 ? 12 : WH[i % 7]);
+    const d = document.createElement('div'); d.className = 'w'; d.style.left = i * ww + '%'; d.style.width = ww + '%'; d.dataset.key = key;
+    if (key % 12 === 0) d.innerHTML = `<span>C${key / 12}</span>`;
+    box.appendChild(d);
+    if (i < 14 && ![2, 6].includes(i % 7)) {
+      const b = document.createElement('div'); b.className = 'b'; b.style.left = (i * ww + ww * 0.66) + '%'; b.style.width = ww * 0.66 + '%'; b.dataset.key = key + 1;
+      box.appendChild(b);
+    }
+  }
+  box.querySelectorAll('div').forEach(d => {
+    d.onpointerdown = ev => { ev.preventDefault(); d.classList.add('down'); noteOn(+d.dataset.key); };
+    const up = () => { d.classList.remove('down'); noteOff(+d.dataset.key); };
+    d.onpointerup = up; d.onpointerleave = up;
+  });
+}
+const held = {};
+addEventListener('keydown', ev => {
+  if (ev.target.tagName === 'INPUT' || ev.repeat || $('#maker').classList.contains('hidden')) return;
+  const i = KEYMAP.indexOf(ev.key.toLowerCase()); if (i < 0) return;
+  held[ev.key] = kbOct + i; noteOn(kbOct + i);
+});
+addEventListener('keyup', ev => { if (held[ev.key] !== undefined) { noteOff(held[ev.key]); delete held[ev.key]; } });
+
+$('#preset').onchange = () => loadPreset(plug.engine, +$('#preset').value);
+$('#name').oninput = () => { plug.name = $('#name').value; $('#sndTitle').textContent = `${ENG[plug.engine].name}: ${plug.name}`; };
+$('#author').oninput = () => { plug.author = $('#author').value; };
+$('#randomize').onclick = () => {
+  const e = ENG[plug.engine];
+  e.params.forEach(prm => {
+    if (/VOL|LVL/.test(prm.label) && prm.off < 4) return;
+    const r = Math.random();
+    plug.p[prm.off] = prm.label === 'VOL' || prm.label === 'VOLUME' ? prm.def : Math.round(prm.min + r * (prm.max - prm.min));
+  });
+  plug.name = 'Random ' + Math.floor(Math.random() * 900 + 100);
+  buildAll();
+};
+function download(bytes, name) {
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(new Blob([bytes], { type: 'application/octet-stream' }));
+  a.download = name; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 2000);
+}
+const fileName = n => (n.replace(/[^A-Za-z0-9 ]/g, '').trim().replace(/ +/g, '_') || 'plugin') + '.fdp';
+$('#export').onclick = () => download(toFile(), fileName(plug.name));
+$('#import').onchange = async ev => {
+  const f = ev.target.files[0]; if (!f) return;
+  const bytes = new Uint8Array(await f.arrayBuffer());
+  if (fromFile(bytes)) buildAll(); else alert('That is not an FL DS plugin (.fdp) file.');
+};
+const b64u = b => btoa(String.fromCharCode(...b)).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+const unb64u = s => Uint8Array.from(atob(s.replace(/-/g, '+').replace(/_/g, '/')), c => c.charCodeAt(0));
+$('#shareBtn').onclick = () => {
+  const url = location.origin + location.pathname + '#p=' + b64u(toFile());
+  const box = $('#share'); box.classList.remove('hidden'); box.textContent = url;
+  if (navigator.clipboard) navigator.clipboard.writeText(url).then(() => box.textContent = 'Copied! ' + url).catch(() => {});
+};
+
+// ---------------------------------------------------------------- store
+let STORE = [], filter = 0;
+const storeRenders = {};
+async function fetchPlugin(item) {
+  const r = await fetch('plugins/' + item.file);
+  return new Uint8Array(await r.arrayBuffer());
+}
+async function previewItem(item, btn) {
+  if (!storeRenders[item.file]) {
+    const bytes = await fetchPlugin(item);
+    const save = [plug, wave];
+    if (!fromFile(bytes)) return;
+    storeRenders[item.file] = render();
+    [plug, wave] = save;
+  }
+  const r = storeRenders[item.file], e = META.engines.find(x => x.name === item.engine);
+  btn.textContent = '♪';
+  const seq = e.id === 5 ? [[60, 0], [60, 300]] : e.id === 4 ? [[48, 0], [55, 220], [60, 440], [64, 660]] : [[60, 0], [64, 180], [67, 360], [72, 540]];
+  const len = e.id === 5 ? 250 : 170;
+  seq.forEach(([k, t], i) => setTimeout(() => { noteOn(k, r, 'store' + i); setTimeout(() => noteOff('store' + i), i === seq.length - 1 ? 700 : len); }, t));
+  setTimeout(() => btn.textContent = '▶', 1400);
+}
+function buildStore() {
+  const chips = $('#chips'); chips.innerHTML = '';
+  [{ id: 0, name: 'All', color: '#7cf29a' }, ...META.engines].forEach(e => {
+    const c = document.createElement('button'); c.className = 'chip' + (filter === e.id ? ' on' : '');
+    c.style.setProperty('--c', e.color); c.textContent = e.name;
+    c.onclick = () => { filter = e.id; buildStore(); };
+    chips.appendChild(c);
+  });
+  const q = $('#search').value.toLowerCase(), grid = $('#grid'); grid.innerHTML = '';
+  const items = STORE.filter(it => (!filter || it.engine === ENG[filter].name) && (!q || (it.name + it.desc + it.engine + it.author).toLowerCase().includes(q)));
+  items.sort((a, b) => a.builtin - b.builtin);
+  items.forEach(it => {
+    const e = META.engines.find(x => x.name === it.engine) || META.engines[0];
+    const d = document.createElement('div'); d.className = 'card pl'; d.style.setProperty('--c', e.color);
+    d.innerHTML = `<div class="m">${it.engine.toUpperCase()} · ${it.builtin ? 'BUILT-IN' : 'BY ' + it.author.toUpperCase()}</div>
+      <div class="n">${it.name}</div><div class="d">${it.desc}</div>
+      <div class="b"><button class="btn primary">▶</button><button class="btn">⬇ .fdp</button><button class="btn">Edit</button></div>`;
+    const [play, dl, edit] = d.querySelectorAll('button');
+    play.onclick = () => previewItem(it, play);
+    dl.onclick = async () => download(await fetchPlugin(it), it.file);
+    edit.onclick = async () => { if (fromFile(await fetchPlugin(it))) { showTab('maker'); buildAll(); } };
+    grid.appendChild(d);
+  });
+  if (!items.length) grid.innerHTML = '<p class="muted">No plugins match.</p>';
+}
+$('#search').oninput = buildStore;
+
+// ---------------------------------------------------------------- tabs + boot
+function showTab(t) {
+  $('#store').classList.toggle('hidden', t !== 'store'); $('#maker').classList.toggle('hidden', t !== 'maker');
+  $('#tabStore').classList.toggle('on', t === 'store'); $('#tabMaker').classList.toggle('on', t === 'maker');
+}
+$('#tabStore').onclick = () => showTab('store');
+$('#tabMaker').onclick = () => showTab('maker');
+$('#toMaker').onclick = ev => { ev.preventDefault(); showTab('maker'); scrollTo(0, 0); };
+
+buildKeys();
+loadPreset(1, 1);
+try { STORE = await (await fetch('plugins/index.json')).json(); } catch (e) { STORE = []; }
+buildStore();
+const m = location.hash.match(/p=([A-Za-z0-9_-]+)/);
+if (m && fromFile(unb64u(m[1]))) { showTab('maker'); buildAll(); }
+else if (location.hash === '#maker') showTab('maker');
+})();
+</script>
+</body>
+</html>
