@@ -48,9 +48,9 @@ It boots straight into a full demo song, *Pocket Anthem*, so you can press **STA
 
 <br clear="right">
 
-## 🎛️ New: Pulsebox Studio for PS Vita
+## 🎛️ New: Kordex for PS Vita
 
-<a href="vita/"><img src="vita/docs/playlist.png" alt="Pulsebox Studio on PS Vita" width="100%"></a>
+<a href="vita/"><img src="vita/docs/playlist.png" alt="Kordex on PS Vita" width="100%"></a>
 
 **FL DS's big sibling.** A full studio for the Vita's big touch screen:
 - a 16-track playlist and a 16-insert mixer with 4 effect slots each
@@ -59,7 +59,7 @@ It boots straight into a full demo song, *Pocket Anthem*, so you can press **STA
 - your own WAV samples
 - FL DS `.fdp` plugins in both directions
 
-**[⬇ Download `pulsebox.vpk`](https://github.com/Scouted444/FLDS/releases/latest)** · **[Read more →](vita/)**
+**[⬇ Download `kordex.vpk`](https://github.com/Scouted444/FLDS/releases/latest)** · **[Read more →](vita/)**
 
 ## 📸 Screens
 

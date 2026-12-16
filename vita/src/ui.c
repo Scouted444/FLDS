@@ -248,7 +248,7 @@ static void drawConfirm(void) {
 // ------------------------------------------------------------------ file dialog (open project)
 static int fdOpen, fdN, fdScroll;
 static char fdNames[64][64];
-void do_open_dialog(void) { fdN = list_dir("projects", ".pbx", fdNames, 64); fdOpen = 1; fdScroll = 0; }
+void do_open_dialog(void) { fdN = list_dir("projects", ".kdx", fdNames, 64); fdOpen = 1; fdScroll = 0; }
 static void drawFileDialog(void) {
     g_rect(0, 0, SCREEN_W, SCREEN_H, col_a(0, 140));
     float w = 560, h = 420, x = (SCREEN_W - w) / 2, y = 62;
@@ -328,7 +328,7 @@ void do_save(int saveAs) {
         return;
     }
     ensure_dirs();
-    char p[512]; snprintf(p, sizeof p, "%s/projects/%s.pbx", data_dir(), U.projectName);
+    char p[512]; snprintf(p, sizeof p, "%s/projects/%s.kdx", data_dir(), U.projectName);
     if (song_save_file(p) == 0) { U.dirty = 0; char b[96]; snprintf(b, sizeof b, "Saved %s", U.projectName); toast(b); }
     else toast("Couldn't save (is the memory card full?)");
 }
@@ -494,7 +494,7 @@ static void handleMenus(void) {
 int overlay_active(void) { return menuId || kbOpen || cfOpen || fdOpen || helpOpen; }
 int app_wants_quit(void) { return quitReq; }
 void app_quit_save(void) {
-    if (CFG.autosave) { ensure_dirs(); char p[512]; snprintf(p, sizeof p, "%s/autosave.pbx", data_dir()); song_save_file(p); }
+    if (CFG.autosave) { ensure_dirs(); char p[512]; snprintf(p, sizeof p, "%s/autosave.kdx", data_dir()); song_save_file(p); }
     settings_save();
 }
 
@@ -509,7 +509,7 @@ void app_init(SDL_Renderer* r) {
     for (int i = 0; i < 128; i++) U.recNotes[i] = -1;
     U.view = V_PLAYLIST;
     U.browser = 1;
-    char p[512]; snprintf(p, sizeof p, "%s/autosave.pbx", data_dir());
+    char p[512]; snprintf(p, sizeof p, "%s/autosave.kdx", data_dir());
     song_init_empty();
     if (!(CFG.autosave && !CFG.firstRun && song_load_file(p) == 0)) demo_load(0);
     CFG.firstRun = 0;
@@ -535,7 +535,7 @@ void app_frame(float dt) {
     // autosave every 2 minutes
     if (CFG.autosave && U.dirty && SDL_GetTicks() - lastSave > 120000) {
         ensure_dirs();
-        char p[512]; snprintf(p, sizeof p, "%s/autosave.pbx", data_dir());
+        char p[512]; snprintf(p, sizeof p, "%s/autosave.kdx", data_dir());
         song_save_file(p); lastSave = SDL_GetTicks();
     }
 

@@ -1,4 +1,4 @@
-// Pulsebox Studio - a loop studio for the PlayStation Vita (and PC).
+// Kordex - a loop studio for the PlayStation Vita (and PC).
 // Big sibling of FL DS: real-time synths, effects, full piano roll, playlist,
 // mixer and themes. Rendering and audio go through SDL2.
 #ifndef APP_H
@@ -12,7 +12,7 @@
 #include <math.h>
 #include <stddef.h>
 
-#define APP_NAME    "Pulsebox Studio"
+#define APP_NAME    "Kordex"
 #define APP_VERSION "1.0"
 #define SCREEN_W 960
 #define SCREEN_H 544
@@ -223,7 +223,7 @@ void fx_process(int mixIdx, int slot, float* L, float* R, int n);
 void fx_reset_all(void);
 
 // ================================================================== platform
-const char* data_dir(void);                      // ux0:data/pulsebox or ./data
+const char* data_dir(void);                      // ux0:data/kordex or ./data
 int  list_dir(const char* sub, const char* ext, char names[][64], int max);
 void ensure_dirs(void);
 extern int g_isVita;

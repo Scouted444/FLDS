@@ -26,16 +26,16 @@ jobs:
     container: vitasdk/vitasdk:latest
     steps:
       - uses: actions/checkout@v4
-      - name: Build Pulsebox Studio VPK
+      - name: Build Kordex VPK
         run: |
           cd vita
           cmake -B build
           cmake --build build -j2
-          cp build/pulsebox.vpk ../pulsebox.vpk
+          cp build/kordex.vpk ../kordex.vpk
       - uses: actions/upload-artifact@v4
         with:
-          name: pulsebox-vpk
-          path: pulsebox.vpk
+          name: kordex-vpk
+          path: kordex.vpk
 
   web:
     runs-on: ubuntu-latest
@@ -62,7 +62,7 @@ jobs:
       - uses: actions/download-artifact@v4
         with: { name: site, path: site }
       - uses: actions/download-artifact@v4
-        with: { name: pulsebox-vpk }
+        with: { name: kordex-vpk }
       - name: Deploy the website to the gh-pages branch
         run: |
           cd site
@@ -76,7 +76,7 @@ jobs:
         uses: softprops/action-gh-release@v2
         with:
           tag_name: build-${{ github.run_number }}
-          name: FL DS + Pulsebox Studio build ${{ github.run_number }}
+          name: FL DS + Kordex build ${{ github.run_number }}
           body: |
             ## 🎹 FL DS build ${{ github.run_number }}
 
@@ -94,14 +94,14 @@ jobs:
             | L / R | Switch view |
             | X / Y | Next / previous pattern |
 
-            ### 🎛️ Pulsebox Studio for PS Vita
-            **Download `pulsebox.vpk`** and install it with VitaShell. It's a full studio with a channel rack,
+            ### 🎛️ Kordex for PS Vita
+            **Download `kordex.vpk`** and install it with VitaShell. It's a full studio with a channel rack,
             piano roll, playlist, a 16-track mixer, 7 synths, 9 effects and 12 themes, and it opens FL DS `.fdp` plugins too.
             See [vita/README.md](https://github.com/${{ github.repository }}/tree/main/vita).
 
             Commit: ${{ github.sha }}
           files: |
             flds.nds
-            pulsebox.vpk
+            kordex.vpk
             site/plugins.zip
           make_latest: true

@@ -1,4 +1,4 @@
-// Files, folders and settings (Vita: ux0:data/pulsebox, PC: ./pulsebox_data).
+// Files, folders and settings (Vita: ux0:data/kordex, PC: ./kordex_data).
 #include "app.h"
 #include <dirent.h>
 #include <sys/stat.h>
@@ -6,10 +6,10 @@
 
 #ifdef __vita__
 int g_isVita = 1;
-const char* data_dir(void) { return "ux0:data/pulsebox"; }
+const char* data_dir(void) { return "ux0:data/kordex"; }
 #else
 int g_isVita = 0;
-const char* data_dir(void) { const char* e = getenv("PULSEBOX_DATA"); return e ? e : "pulsebox_data"; }
+const char* data_dir(void) { const char* e = getenv("KORDEX_DATA"); return e ? e : "kordex_data"; }
 #endif
 
 static void mk(const char* sub) {

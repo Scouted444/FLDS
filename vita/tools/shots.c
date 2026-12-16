@@ -23,7 +23,7 @@ extern Settings CFG;
 
 int main(int argc, char** argv) {
     setenv("SDL_AUDIODRIVER", "dummy", 1);
-    setenv("PULSEBOX_DATA", "/tmp/pb/data", 1);
+    setenv("KORDEX_DATA", "/tmp/pb/data", 1);
     SDL_Init(SDL_INIT_AUDIO);
     surf = SDL_CreateRGBSurfaceWithFormat(0, SCREEN_W, SCREEN_H, 32, SDL_PIXELFORMAT_ARGB8888);
     R = SDL_CreateSoftwareRenderer(surf);

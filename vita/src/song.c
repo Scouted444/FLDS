@@ -166,7 +166,7 @@ static void put(Buf* b, const void* p, int n) {
 }
 static void put32(Buf* b, s32 v) { put(b, &v, 4); }
 
-#define MAGIC "PBX1"
+#define MAGIC "KDX1"
 int song_save_mem(u8** out) {
     Buf b = {0};
     put(&b, MAGIC, 4);

@@ -247,7 +247,7 @@ int fdp_export(const Channel* c, u8* out) {
     u8* P = out + 8;
     P[0] = GEN2FDP[c->gen]; P[1] = 1;
     strncpy((char*)P + 2, c->name, 13);
-    strcpy((char*)P + 16, "Pulsebox");
+    strcpy((char*)P + 16, "Kordex");
     memcpy(P + 32, c->p, 44);
     memcpy(out + 84, c->wave, 256);
     return 340;

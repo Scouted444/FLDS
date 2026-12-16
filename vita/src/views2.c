@@ -548,7 +548,7 @@ void view_browser(float x, float y, float w, float h) {
                 }
             }
         } else if (s == 6) {
-            if (projN < 0) projN = list_dir("projects", ".pbx", projNames, 64);
+            if (projN < 0) projN = list_dir("projects", ".kdx", projNames, 64);
             for (int d = 0; d < NDEMO; d++, n++) if (item(x, ly + n * 25, w, DEMO_NAMES[d], T->accent, 0, 0)) { undo_push("Open demo"); demo_load(d); U.projectName[0] = 0; toast(DEMO_NAMES[d]); }
             for (int i = 0; i < projN; i++, n++)
                 if (item(x, ly + n * 25, w, projNames[i], T->accent2, 0, 0)) {

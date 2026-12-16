@@ -1,6 +1,6 @@
-<p align="center"><img src="docs/livearea.png" width="640" alt="Pulsebox Studio"></p>
+<p align="center"><img src="docs/livearea.png" width="640" alt="Kordex"></p>
 
-<h1 align="center">Pulsebox Studio</h1>
+<h1 align="center">Kordex</h1>
 <p align="center"><b>A full pattern-based music studio for the PlayStation Vita</b> — the big sibling of FL DS.<br>
 Channel rack, piano roll, playlist, a 16-track mixer, 7 instruments, 9 effects and 12 themes.</p>
 
@@ -8,15 +8,15 @@ Channel rack, piano roll, playlist, a 16-track mixer, 7 instruments, 9 effects a
 
 ## Install
 
-1. Download **`pulsebox.vpk`** from the [latest release](../../releases/latest).
+1. Download **`kordex.vpk`** from the [latest release](../../releases/latest).
 2. Copy it to your Vita and install it with **VitaShell** (needs HENkaku / Ensō).
-3. Open **Pulsebox Studio** from the LiveArea. The *Neon Drive* demo loads on first launch. Press **START** to play it.
+3. Open **Kordex** from the LiveArea. The *Neon Drive* demo loads on first launch. Press **START** to play it.
 
-Your stuff is saved in `ux0:data/pulsebox/`:
+Your stuff is saved in `ux0:data/kordex/`:
 
 | Folder | What goes there |
 |:--|:--|
-| `projects/` | Your songs (`.pbx`), plus `autosave.pbx` (saved every 2 minutes) |
+| `projects/` | Your songs (`.kdx`), plus `autosave.kdx` (saved every 2 minutes) |
 | `exports/` | Songs rendered to `.wav` (File → Export WAV) |
 | `samples/` | Drop your own `.wav` files here and they show up under **Your samples** |
 | `plugins/` | FL DS `.fdp` plugins, including ones from the [Plugin Maker](https://scouted444.github.io/FLDS/#maker) |
@@ -87,10 +87,10 @@ Everything works by touch. The buttons are shortcuts.
 ```sh
 # Vita (VitaSDK)
 docker run --rm -v "$PWD":/src -w /src vitasdk/vitasdk bash -c "cmake -B build && cmake --build build"
-# -> build/pulsebox.vpk
+# -> build/kordex.vpk
 
 # PC (Linux/macOS, SDL2) for quick testing. Keyboard: arrows, Z = ✕, X = ○, A = □, S = △, Q/W = L/R, Space = START, Tab = SELECT
-cmake -B build-pc -DPC_BUILD=ON && cmake --build build-pc && ./build-pc/pulsebox
+cmake -B build-pc -DPC_BUILD=ON && cmake --build build-pc && ./build-pc/kordex
 ```
 
-The UI font is [Inter](https://rsms.me/inter/) (SIL Open Font License, see `fonts/OFL.txt`). Pulsebox Studio is an independent project and isn't affiliated with Image-Line or FL Studio.
+The UI font is [Inter](https://rsms.me/inter/) (SIL Open Font License, see `fonts/OFL.txt`). Kordex is an independent project and isn't affiliated with Image-Line or FL Studio.
