@@ -11,9 +11,17 @@ permissions:
 jobs:
   rom:
     runs-on: ubuntu-latest
-    container: devkitpro/devkitarm:latest
+    env:
+      DEVKITPRO: /opt/devkitpro
+      DEVKITARM: /opt/devkitpro/devkitARM
     steps:
       - uses: actions/checkout@v4
+      - name: Install devkitPro (no Docker Hub needed)
+        run: |
+          wget -q https://apt.devkitpro.org/install-devkitpro-pacman
+          chmod +x install-devkitpro-pacman
+          sudo ./install-devkitpro-pacman
+          sudo dkp-pacman -S --noconfirm nds-dev
       - name: Build ROM
         run: make
       - uses: actions/upload-artifact@v4
@@ -23,11 +31,20 @@ jobs:
 
   vita:
     runs-on: ubuntu-latest
-    container: vitasdk/vitasdk:latest
+    env:
+      VITASDK: /home/runner/vitasdk
     steps:
       - uses: actions/checkout@v4
+      - name: Install VitaSDK (no Docker Hub needed)
+        run: |
+          git clone --depth 1 https://github.com/vitasdk/vdpm
+          cd vdpm
+          ./bootstrap-vitasdk.sh
+          export PATH=$VITASDK/bin:$PATH
+          ./install-all.sh
       - name: Build Kordex VPK
         run: |
+          export PATH=$VITASDK/bin:$PATH
           cd vita
           cmake -B build
           cmake --build build -j2
@@ -39,9 +56,9 @@ jobs:
 
   web:
     runs-on: ubuntu-latest
-    container: emscripten/emsdk:latest
     steps:
       - uses: actions/checkout@v4
+      - uses: mymindstorm/setup-emsdk@v14
       - name: Compile the synth engines to WebAssembly
         run: sh web/build.sh
       - name: Build the Plugin Maker + Store site

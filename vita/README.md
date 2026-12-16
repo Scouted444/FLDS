@@ -1,3 +1,4 @@
+<p align="center"><img src="docs/icon.png" width="160" alt="Kordex icon"></p>
 <p align="center"><img src="docs/livearea.png" width="640" alt="Kordex"></p>
 
 <h1 align="center">Kordex</h1>
