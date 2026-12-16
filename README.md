@@ -6,7 +6,7 @@
   <a href="https://github.com/Scouted444/FLDS/actions/workflows/build.yml"><img src="https://github.com/Scouted444/FLDS/actions/workflows/build.yml/badge.svg" alt="Build"></a>
   <a href="https://github.com/Scouted444/FLDS/releases/latest"><img src="https://img.shields.io/github/v/release/Scouted444/FLDS?label=download&color=ff9e32&logo=github" alt="Latest release"></a>
   <a href="https://github.com/Scouted444/FLDS/releases"><img src="https://img.shields.io/github/downloads/Scouted444/FLDS/total?color=96e052" alt="Downloads"></a>
-  <img src="https://img.shields.io/badge/platform-Nintendo%20DS%20%C2%B7%20PS%20Vita-3a4045" alt="Platform: Nintendo DS and PS Vita">
+  <img src="https://img.shields.io/badge/platform-Nintendo%20DS-3a4045" alt="Platform: Nintendo DS">
   <img src="https://img.shields.io/badge/plugins-5%20synths%20%C2%B7%2055%20sounds-7cf29a" alt="5 synth plugins">
   <img src="https://img.shields.io/badge/built%20with-devkitPro%20%2B%20libnds-5b8bbd" alt="Built with devkitPro">
   <a href="LICENSE"><img src="https://img.shields.io/github/license/Scouted444/FLDS?color=9a6cbc" alt="License"></a>
@@ -48,18 +48,17 @@ It boots straight into a full demo song, *Pocket Anthem*, so you can press **STA
 
 <br clear="right">
 
-## 🎛️ New: Kordex for PS Vita
+## 🎛️ Big sibling: Kordex for PS Vita
 
-<a href="vita/"><img src="vita/docs/playlist.png" alt="Kordex on PS Vita" width="100%"></a>
+<a href="https://github.com/Scouted444/kordex"><img src="https://raw.githubusercontent.com/Scouted444/kordex/main/docs/playlist.png" alt="Kordex on PS Vita" width="100%"></a>
 
-**FL DS's big sibling.** A full studio for the Vita's big touch screen:
-- a 16-track playlist and a 16-insert mixer with 4 effect slots each
+**Kordex** is FL DS grown up for the Vita's big touch screen:
+- a 16-track playlist and a 16-insert mixer
 - 7 instruments, 9 effects and 12 themes
-- undo/redo, autosave and WAV export
-- your own WAV samples
+- WAV export and your own samples
 - FL DS `.fdp` plugins in both directions
 
-**[⬇ Download `kordex.vpk`](https://github.com/Scouted444/FLDS/releases/latest)** · **[Read more →](vita/)**
+**[→ Scouted444/kordex](https://github.com/Scouted444/kordex)**
 
 ## 📸 Screens
 
